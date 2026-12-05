@@ -560,8 +560,8 @@
         {
           "id": "e1",
           "length": {
-            "v": 203.5,
-            "src": "derived",
+            "v": 63,
+            "src": "photo",
             "conf": 0.3
           },
           "turn": 90
@@ -569,8 +569,8 @@
         {
           "id": "e2",
           "length": {
-            "v": 35,
-            "src": "derived",
+            "v": 35.5,
+            "src": "photo",
             "conf": 0.3
           },
           "turn": 90
@@ -578,8 +578,8 @@
         {
           "id": "e3",
           "length": {
-            "v": 203.5,
-            "src": "derived",
+            "v": 63,
+            "src": "photo",
             "conf": 0.3
           },
           "turn": 90
@@ -587,43 +587,14 @@
         {
           "id": "e4",
           "length": {
-            "v": 35,
-            "src": "derived",
+            "v": 35.5,
+            "src": "photo",
             "conf": 0.3
           },
           "turn": 90
         }
       ],
-      "openings": [
-        {
-          "id": "to_jill",
-          "edge": "e3",
-          "kind": "door",
-          "offset": 3.5,
-          "width": 25
-        },
-        {
-          "id": "to_living",
-          "edge": "e3",
-          "kind": "door",
-          "offset": 179.5,
-          "width": 23
-        },
-        {
-          "id": "to_bath",
-          "edge": "e1",
-          "kind": "door",
-          "offset": 62,
-          "width": 26.5
-        },
-        {
-          "id": "to_junie",
-          "edge": "e2",
-          "kind": "door",
-          "offset": 4,
-          "width": 27.5
-        }
-      ],
+      "openings": [],
       "obstacles": []
     }
   ],
@@ -638,50 +609,6 @@
         "room": "kitchen",
         "opening": "o1"
       }
-    },
-    {
-      "id": "l_hall_jill",
-      "a": {
-        "room": "hall",
-        "opening": "to_jill"
-      },
-      "b": {
-        "room": "jill",
-        "opening": "d2"
-      }
-    },
-    {
-      "id": "l_hall_living",
-      "a": {
-        "room": "hall",
-        "opening": "to_living"
-      },
-      "b": {
-        "room": "living",
-        "opening": "d2"
-      }
-    },
-    {
-      "id": "l_hall_bath",
-      "a": {
-        "room": "hall",
-        "opening": "to_bath"
-      },
-      "b": {
-        "room": "bath",
-        "opening": "d1"
-      }
-    },
-    {
-      "id": "l_hall_junie",
-      "a": {
-        "room": "hall",
-        "opening": "to_junie"
-      },
-      "b": {
-        "room": "junie",
-        "opening": "d1"
-      }
     }
   ],
   "assembly": {
@@ -690,41 +617,41 @@
       "living": {
         "rot": 0,
         "mirror": false,
-        "tx": 0,
-        "ty": 0
+        "tx": 126,
+        "ty": -366
       },
       "kitchen": {
-        "rot": 179.99999999999994,
-        "mirror": true,
-        "tx": -123.99999999999994,
-        "ty": 93.50000000000009
-      },
-      "hall": {
-        "rot": 270,
+        "rot": 0,
         "mirror": false,
-        "tx": -12.000000000000007,
-        "ty": -10.500000000000018
+        "tx": 8.5,
+        "ty": -410
       },
       "jill": {
-        "rot": 270,
+        "rot": 180,
         "mirror": false,
-        "tx": 27.49999999999995,
-        "ty": -176.50000000000003
+        "tx": 237.5,
+        "ty": -169
       },
       "bath": {
         "rot": 0,
         "mirror": false,
-        "tx": -47.25000000000004,
-        "ty": -115.25
+        "tx": 76.5,
+        "ty": -309
       },
       "junie": {
-        "rot": 180,
+        "rot": 0,
         "mirror": false,
-        "tx": 30.499999999999943,
-        "ty": -218.50000000000003
+        "tx": 9.5,
+        "ty": -238.5
+      },
+      "hall": {
+        "rot": 90,
+        "mirror": false,
+        "tx": 127.5,
+        "ty": -322
       }
     },
-    "confirmed": false
+    "confirmed": true
   },
   "items": [
     {
