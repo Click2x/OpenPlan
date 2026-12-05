@@ -11,27 +11,24 @@
         {
           "id": "e1",
           "length": {
-            "v": 56.5,
-            "src": "derived",
-            "conf": 0.5
+            "v": 56,
+            "src": "measured"
           },
           "turn": -90
         },
         {
           "id": "e2",
           "length": {
-            "v": 27,
-            "src": "derived",
-            "conf": 0.5
+            "v": 27.5,
+            "src": "measured"
           },
           "turn": 90
         },
         {
           "id": "e3",
           "length": {
-            "v": 49.5,
-            "src": "sketch-label",
-            "conf": 0.9
+            "v": 49,
+            "src": "measured"
           },
           "turn": 90
         },
@@ -47,9 +44,8 @@
         {
           "id": "e5",
           "length": {
-            "v": 106,
-            "src": "sketch-label",
-            "conf": 0.9
+            "v": 105,
+            "src": "measured"
           },
           "turn": 90
         },
