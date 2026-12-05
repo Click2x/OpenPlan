@@ -236,9 +236,8 @@
         {
           "id": "e2",
           "length": {
-            "v": 48.5,
-            "src": "sketch-label",
-            "conf": 0.9
+            "v": 50.5,
+            "src": "measured"
           },
           "turn": 90
         },
@@ -254,9 +253,8 @@
         {
           "id": "e4",
           "length": {
-            "v": 111,
-            "src": "sketch-label",
-            "conf": 0.9
+            "v": 113,
+            "src": "measured"
           },
           "turn": 90
         },
@@ -320,7 +318,21 @@
           "label": "living room window"
         }
       ],
-      "obstacles": []
+      "obstacles": [
+        {
+          "id": "heat1",
+          "kind": "heater",
+          "rect": {
+            "x": 99.5,
+            "y": -49,
+            "w": 4,
+            "d": 110,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "radiator (same wall as Jill's, length assumed)"
+        }
+      ]
     },
     {
       "id": "bath",
@@ -636,7 +648,7 @@
         "rot": 0,
         "mirror": false,
         "tx": 76.5,
-        "ty": -309
+        "ty": -299.5
       },
       "junie": {
         "rot": 0,
@@ -651,7 +663,7 @@
         "ty": -322
       }
     },
-    "confirmed": true
+    "confirmed": false
   },
   "items": [
     {
