@@ -2,7 +2,7 @@ import { state, setHome, act, undoLast, listeners, refresh, toast } from './stat
 import * as plan from './plan';
 import * as view3d from './view3d';
 import { EXPORTERS, runExport } from '../export';
-import { parseHome, buildSample, applyVerb, itemOf, itemBBox, centroid, VERBS, val, agentPrompt, parseCommands, applyBatch, summarize, type Home } from '../core';
+import { parseHome, buildSample, applyVerb, itemOf, itemBBox, centroid, VERBS, val, agentPrompt, parseCommands, applyBatch, summarize, validateHome, parseLength, type Home } from '../core';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const panel = $('#panel');
@@ -302,3 +302,44 @@ function openAi() {
   };
 }
 $('#ai').onclick = openAi;
+
+// "Wall dimensions": one form with every wall of every room. Type what the tape says, watch each room close or not.
+function openWalls() {
+  const h = $('#help'); h.hidden = false;
+  const rooms = state.home.rooms;
+  const sec = rooms.map(r => {
+    const rg = state.hg.byId.get(r.id)!, pts = rg.poly, xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = Math.max(x1 - x0, y1 - y0) * 0.14;
+    const X = (p: { x: number }) => (p.x - x0).toFixed(1), Y = (p: { y: number }) => (y1 - p.y).toFixed(1);
+    const labels = r.edges.map((e, i) => { const a = pts[i], b = pts[(i + 1) % pts.length]; return `<text x="${((+X(a) + +X(b)) / 2).toFixed(1)}" y="${((+Y(a) + +Y(b)) / 2).toFixed(1)}" font-size="${(pad * 0.9).toFixed(1)}" fill="#a2481f" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke;stroke:#fbf9f3;stroke-width:3px">${esc(e.id)}</text>`; }).join('');
+    const svg = `<svg viewBox="${-pad} ${-pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}" width="150" height="130"><polygon points="${pts.map(p => X(p) + ',' + Y(p)).join(' ')}" fill="#f1ede1" stroke="#5a5548" stroke-width="${(pad * 0.12).toFixed(1)}"/>${labels}</svg>`;
+    const rows = r.edges.map(e => {
+      const on = r.openings.filter(o => o.edge === e.id).map(o => `${o.label || o.kind} ${o.id}`).join(', ');
+      return `<tr><td><b>${esc(e.id)}</b></td><td><input data-r="${esc(r.id)}" data-e="${esc(e.id)}" data-k="len" placeholder="${esc(val(e.length))}" size="9" title="inches, or 9'11&quot;, or 15 3/4"></td><td><input data-r="${esc(r.id)}" data-e="${esc(e.id)}" data-k="turn" placeholder="${e.turn}" size="4" title="angle at the end of this wall: 90 = left turn, -90 = right"></td><td class="muted">${esc(on)}</td></tr>`;
+    }).join('');
+    return `<section style="display:flex;gap:14px;margin:0 0 14px;align-items:flex-start"><div>${svg}</div><div style="flex:1"><h4 style="margin:0 0 4px">${esc(r.name)} <span class="muted" id="wc-${esc(r.id)}"></span></h4><table><tr><td></td><td class="muted">length</td><td class="muted">turn°</td><td></td></tr>${rows}</table></div></section>`;
+  }).join('');
+  h.innerHTML = `<div class="card" style="max-width:720px;max-height:88vh;overflow:auto"><h3>Wall dimensions</h3>
+  <p class="muted">Leave a box empty to keep the number shown in grey. Walk each room counter-clockwise: e1 is the first wall, then e2... The orange labels show which wall is which. Turn is 90 for a left turn, -90 for a right turn.</p>
+  ${sec}<p style="position:sticky;bottom:0;background:#fbf9f3;padding:6px 0"><button id="wl-save">Save measurements</button> <button id="wl-close">Cancel</button> <span id="wl-msg" class="muted"></span></p></div>`;
+  const inputs = () => [...h.querySelectorAll<HTMLInputElement>('input[data-k]')];
+  const edits = () => inputs().filter(i => i.value.trim()).map(i => ({ room: i.dataset.r!, edge: i.dataset.e!, k: i.dataset.k!, v: i.value.trim() }));
+  const preview = () => {
+    let home = state.home; const bad: string[] = [];
+    const byEdge = new Map<string, { length?: number; turn?: number }>();
+    for (const e of edits()) { const key = e.room + '/' + e.edge, o = byEdge.get(key) ?? {}; try { if (e.k === 'len') o.length = parseLength(e.v); else { const t = Number(e.v); if (isNaN(t)) throw new Error('turn'); o.turn = t; } byEdge.set(key, o); } catch { bad.push(`${e.room} ${e.edge}`); } }
+    for (const [key, o] of byEdge) { const [room, edge] = key.split('/'); const r = applyVerb(home, 'set_edge', { room, edge, length: o.length ?? val(home.rooms.find(x => x.id === room)!.edges.find(x => x.id === edge)!.length), ...(o.turn !== undefined && { turn: o.turn }), src: 'measured' }); if (r.ok) home = r.home; }
+    const rep = validateHome(home);
+    for (const rs of rep.rooms) { const el = h.querySelector('#wc-' + CSS.escape(rs.id)); if (el) { el.textContent = rs.closureErr < 0.6 ? 'closes' : `gap of ${rs.closureErr.toFixed(1)} in: a wall length or angle is off`; (el as HTMLElement).style.color = rs.closureErr < 0.6 ? '#2d7a4f' : '#b3401f'; } }
+    $('#wl-msg').textContent = bad.length ? `Cannot read: ${bad.join(', ')}` : edits().length ? `${byEdge.size} wall(s) changed` : '';
+  };
+  inputs().forEach(i => i.addEventListener('input', preview)); preview();
+  $('#wl-close').onclick = () => { h.hidden = true; };
+  $('#wl-save').onclick = () => {
+    let n = 0; const seen = new Map<string, { length?: number; turn?: number }>();
+    for (const e of edits()) { const key = e.room + '/' + e.edge, o = seen.get(key) ?? {}; try { if (e.k === 'len') o.length = parseLength(e.v); else o.turn = Number(e.v); seen.set(key, o); } catch { return toast(`Cannot read "${e.v}" for ${e.room} ${e.edge}`); } }
+    for (const [key, o] of seen) { const [room, edge] = key.split('/'); const cur = state.home.rooms.find(x => x.id === room)!.edges.find(x => x.id === edge)!; act('set_edge', { room, edge, length: o.length ?? val(cur.length), ...(o.turn !== undefined && { turn: o.turn }), src: 'measured' }); n++; }
+    h.hidden = true; draw(); toast(n ? `Saved ${n} wall(s). Rooms keep their positions: re-check the Fit tab.` : 'Nothing changed');
+  };
+}
+$('#walls').onclick = openWalls;

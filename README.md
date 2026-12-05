@@ -56,5 +56,8 @@ Options: `test.bat homes\mine`, `/noclaude`, `/tests`. Not yet tested on a real 
 ## No local agent? Paste-in mode
 Click **Add with AI**: copy the instructions into any chat assistant (with your photos and sketches), paste its reply back, Apply. Same checks as the verbs. CLI equivalents: `hs prompt`, `hs batch reply.json`.
 
+## Wall dimensions form
+Click **Wall dimensions**: every wall of every room in one form, with a small diagram showing which wall is e1, e2... Type what the tape says (inches, or 9'11", or 15 3/4); each room shows live whether it closes. Empty boxes keep the current number.
+
 ## Arrange rooms
 Press `A`: drag a room, `R` turns it, `F` mirrors it, arrows nudge. Verbs: `place_room`, `move_room`, `rotate_room`, `flip_room {keepPose}`.
