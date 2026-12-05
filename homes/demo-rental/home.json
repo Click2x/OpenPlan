@@ -72,7 +72,7 @@
           "width": 35.5,
           "hinge": "end",
           "swing": "in",
-          "label": "door 1"
+          "label": "closet door"
         },
         {
           "id": "d2",
@@ -190,7 +190,7 @@
           "width": 28,
           "hinge": "end",
           "swing": "in",
-          "label": "door 2"
+          "label": "closet door"
         },
         {
           "id": "w1",
@@ -330,9 +330,8 @@
         {
           "id": "e1",
           "length": {
-            "v": 30.75,
-            "src": "sketch-label",
-            "conf": 0.9
+            "v": 15.75,
+            "src": "measured"
           },
           "turn": 90
         },
@@ -366,9 +365,8 @@
         {
           "id": "e5",
           "length": {
-            "v": 52.75,
-            "src": "derived",
-            "conf": 0.5
+            "v": 67.75,
+            "src": "measured"
           },
           "turn": 90
         },
