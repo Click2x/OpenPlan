@@ -49,8 +49,8 @@ npm test                         # 64 tests: geometry, assembly solver, fit chec
 - No importers yet (RoomPlan, Polycam). `hs add_items '@file.json'` merges someone's furniture file.
 - PNG and PDF in the browser go through canvas and the print dialog; headless Chromium gives true files via the CLI.
 
-## Run it on Windows: `test.bat` (and `serve.bat`, which it starts)
-Double-click `test.bat` (and `serve.bat`, which it starts) (or run it in a terminal). It installs Node 20+ (via winget) if missing, runs `npm install`, installs Claude Code, writes `.mcp.json` so Claude Code can drive the app, starts the app on http://127.0.0.1:5173 and opens it.
+## Run it on Windows: `test.bat`
+Double-click `test.bat` (or run it in a terminal). It installs Node 20+ (via winget) if missing, runs `npm install`, installs Claude Code, writes `.mcp.json` so Claude Code can drive the app, starts the app on http://127.0.0.1:5173 and opens it.
 Options: `test.bat homes\mine`, `/noclaude`, `/tests`. Not yet tested on a real Windows machine.
 
 ## No local agent? Paste-in mode
