@@ -1,0 +1,30 @@
+{
+  "name": "openplan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first home layout studio. home.json is the source of truth; your own agent edits it through verbs.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build:viewer": "vite build -c vite.viewer.config.ts",
+    "build": "vite build -c vite.viewer.config.ts && vite build",
+    "test": "vitest run",
+    "hs": "tsx src/cli/hs.ts",
+    "mcp": "tsx src/mcp/server.ts",
+    "sample": "tsx tools/make-sample.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

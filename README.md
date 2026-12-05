@@ -1,1 +1,60 @@
 # OpenPlan
+
+Local-first home layout studio. Your own agent turns sketches, photos and measurements into a checked floor plan, fits furniture one piece at a time, and builds a 3D model on your machine. No server, no account, no CDN.
+
+```bash
+npm install
+npm run dev                      # http://127.0.0.1:5173, serves homes/sample
+HS_HOME=homes/mine npm run dev   # your own home folder (needs a home.json)
+npm run build                    # builds the viewer bundle + the app
+npm test                         # 64 tests: geometry, assembly solver, fit checks, verbs, every exporter
+```
+
+## How it fits together
+- `homes/<name>/home.json` is the only source of truth. Measurements carry a source and a confidence. Coordinates are derived, never stored.
+- `src/core` (pure TypeScript, no I/O) holds the schema, geometry, validation, fit engine and assembly solver. The CLI, MCP server and browser all import it.
+- Agent API = verbs with reports. `hs <verb> '<json>'`, or `npm run mcp` for MCP over stdio. Same verbs the UI uses.
+- The web app edits through those verbs, saves through a localhost API (127.0.0.1, per-session token, same-origin), and live-reloads when the agent changes the file.
+- `.history/` keeps the last 50 versions, so `hs undo` and Ctrl+Z work.
+- `playbook/INTAKE.md` is the process your agent follows.
+
+## What works
+- Rooms as polygons from edge lengths and turns (L-shapes, notches), with closure check, suspect-edge hint and listing-area cross-check.
+- Doors with hinge, swing and radius; windows with sill; heaters/outlets as obstacles.
+- Multi-room assembly from shared doors: enumerates mirror options, scores hinge/swing/compass/overlap, asks a left/right check, never confirms silently.
+- 2D fitter on a 0.5 in grid: drag (including into another room: it stays exactly where dropped), rotate, flip, composite pieces, footprint variants. Red = overlap / heater / out of room. Amber = blocks a swing, covers an outlet, or won't fit through the door.
+- Walkway width between doors, door-passage check along the route from the front door, unverified-edge uncertainty on verdicts.
+- Whiteboard: circle or note on the plan; anchored to the things inside; agent reads and resolves them.
+- 3D dollhouse + first-person walkthrough with wall/furniture collision.
+- **Exports** (one registry in `src/export/index.ts`; CLI `hs export list`, the **Export** button, and any agent all use it). Everything is made locally and is sanitised by default: no photos, no whiteboard notes, no address, and no furniture unless asked.
+  - Pages: listing sheet (realtors), move plan with will-it-fit verdicts and per-room tick lists (movers). HTML, PDF (`--pdf` or the print dialog).
+  - Drawings: SVG/PNG plan (marketing, web, designers), layered DXF (CAD, contractors, permits).
+  - 3D: GLB/glTF, OBJ+MTL, USDZ (Apple AR Quick Look) and IFC4 (BIM: storey, spaces with floor areas, walls with real door/window voids), all from the same model the viewer shows.
+  - Shareable viewer: one HTML file anyone can open offline to orbit the model or walk through it (`hs export viewer-html`).
+  - Data: CSV for rooms, doors and windows, furniture inventory, open measurements; full JSON (backup, agents) and shareable JSON.
+  - Add a format by adding one entry to `EXPORTERS`.
+- Input handling: lengths accept `10'6"`, `3.2m`, `320cm`, `12 3/8`. A written label that disagrees with the number gets flagged, and a closure error suggests the likely misread digit (1 vs 7).
+- Fit helpers: `add_preset` (typical furniture sizes, low confidence), `suggest_placement` (clear spots, best first; UI key `S`), accessible standard (36 in routes), "would fit with the door leaf off".
+- Display: feet/inches or metric (`M` key, or `patch display`). Plan SVG can print to scale (`hs export plan-svg --scale 48`). Box labels export for movers.
+- Scale calibration for captures with no real units (video/photogrammetry): `calibrate_scale` cross-checks 2+ reference lengths and says which to re-measure or re-film. The reconstruction step itself is NOT built.
+- `hs schema` writes `schema/home.schema.json` (JSON Schema of `home.json`) for other tools and agents.
+- UI keys: `?` list, `D` duplicate, `S` find a spot, `M` units, `R`/`F` rotate/flip.
+- `hs render plan|3d` screenshots a view so the agent can check its own work.
+
+## Known limits (MVP)
+- Sketch and photo reading is the agent's job (via verbs). The app does no image processing.
+- Fit checks are 2D. Door passage ignores tilting and corner turns, so it is conservative.
+- One storey. No stairs, curved walls or ceiling slopes.
+- IFC and USDZ are checked structurally (references resolve, attribute counts match the IFC4 schema, zip alignment, USDA balance) but have not been opened in Revit/ArchiCAD or on an iPhone. DXF, OBJ and GLB likewise: GLB loads in three.js; the rest are untested in outside apps.
+- No importers yet (RoomPlan, Polycam). `hs add_items '@file.json'` merges someone's furniture file.
+- PNG and PDF in the browser go through canvas and the print dialog; headless Chromium gives true files via the CLI.
+
+## Run it on Windows: `test.bat`
+Double-click `test.bat` (or run it in a terminal). It installs Node 20+ (via winget) if missing, runs `npm install`, installs Claude Code, writes `.mcp.json` so Claude Code can drive the app, starts the app on http://127.0.0.1:5173 and opens it.
+Options: `test.bat homes\mine`, `/noclaude`, `/tests`. Not yet tested on a real Windows machine.
+
+## No local agent? Paste-in mode
+Click **Add with AI**: copy the instructions into any chat assistant (with your photos and sketches), paste its reply back, Apply. Same checks as the verbs. CLI equivalents: `hs prompt`, `hs batch reply.json`.
+
+## Arrange rooms
+Press `A`: drag a room, `R` turns it, `F` mirrors it, arrows nudge. Verbs: `place_room`, `move_room`, `rotate_room`, `flip_room {keepPose}`.

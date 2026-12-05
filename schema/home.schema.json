@@ -1,0 +1,950 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "units": {
+      "type": "string",
+      "const": "in"
+    },
+    "display": {
+      "type": "string",
+      "enum": [
+        "imperial",
+        "metric"
+      ]
+    },
+    "north": {
+      "type": "number"
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "room": {
+          "type": "string"
+        },
+        "opening": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "room",
+        "opening"
+      ],
+      "additionalProperties": false
+    },
+    "wallThickness": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "src": {
+              "type": "string",
+              "enum": [
+                "sketch-label",
+                "listing",
+                "photo",
+                "user",
+                "measured",
+                "default",
+                "derived"
+              ]
+            },
+            "conf": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "v"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ceiling": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "src": {
+              "type": "string",
+              "enum": [
+                "sketch-label",
+                "listing",
+                "photo",
+                "user",
+                "measured",
+                "default",
+                "derived"
+              ]
+            },
+            "conf": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "v"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "default": "room",
+            "type": "string",
+            "enum": [
+              "room",
+              "closet",
+              "hall",
+              "bath",
+              "kitchen"
+            ]
+          },
+          "edges": {
+            "minItems": 3,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "length": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "v": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "src": {
+                          "type": "string",
+                          "enum": [
+                            "sketch-label",
+                            "listing",
+                            "photo",
+                            "user",
+                            "measured",
+                            "default",
+                            "derived"
+                          ]
+                        },
+                        "conf": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "v"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "turn": {
+                  "type": "number"
+                },
+                "written": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "length",
+                "turn"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "openings": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "edge": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "door",
+                    "window",
+                    "opening"
+                  ]
+                },
+                "offset": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "v": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "src": {
+                          "type": "string",
+                          "enum": [
+                            "sketch-label",
+                            "listing",
+                            "photo",
+                            "user",
+                            "measured",
+                            "default",
+                            "derived"
+                          ]
+                        },
+                        "conf": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "v"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "v": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "src": {
+                          "type": "string",
+                          "enum": [
+                            "sketch-label",
+                            "listing",
+                            "photo",
+                            "user",
+                            "measured",
+                            "default",
+                            "derived"
+                          ]
+                        },
+                        "conf": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "v"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "sill": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "v": {
+                          "type": "number"
+                        },
+                        "src": {
+                          "type": "string",
+                          "enum": [
+                            "sketch-label",
+                            "listing",
+                            "photo",
+                            "user",
+                            "measured",
+                            "default",
+                            "derived"
+                          ]
+                        },
+                        "conf": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "v"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "height": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "v": {
+                          "type": "number"
+                        },
+                        "src": {
+                          "type": "string",
+                          "enum": [
+                            "sketch-label",
+                            "listing",
+                            "photo",
+                            "user",
+                            "measured",
+                            "default",
+                            "derived"
+                          ]
+                        },
+                        "conf": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "v"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "hinge": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "end"
+                  ]
+                },
+                "swing": {
+                  "type": "string",
+                  "enum": [
+                    "in",
+                    "out"
+                  ]
+                },
+                "radius": {
+                  "type": "number"
+                },
+                "faces": {
+                  "type": "string",
+                  "enum": [
+                    "N",
+                    "E",
+                    "S",
+                    "W"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "edge",
+                "kind",
+                "offset",
+                "width"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "obstacles": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "heater",
+                    "outlet",
+                    "vent",
+                    "column",
+                    "other"
+                  ]
+                },
+                "rect": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    },
+                    "d": {
+                      "type": "number"
+                    },
+                    "rot": {
+                      "default": 0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "w",
+                    "d",
+                    "rot"
+                  ],
+                  "additionalProperties": false
+                },
+                "hard": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "rect",
+                "hard"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "wallThickness": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "v": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "src": {
+                    "type": "string",
+                    "enum": [
+                      "sketch-label",
+                      "listing",
+                      "photo",
+                      "user",
+                      "measured",
+                      "default",
+                      "derived"
+                    ]
+                  },
+                  "conf": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "v"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "ceiling": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "v": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "src": {
+                    "type": "string",
+                    "enum": [
+                      "sketch-label",
+                      "listing",
+                      "photo",
+                      "user",
+                      "measured",
+                      "default",
+                      "derived"
+                    ]
+                  },
+                  "conf": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "v"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "statedArea": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "edges",
+          "openings",
+          "obstacles"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "links": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "a": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string"
+              },
+              "opening": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "room",
+              "opening"
+            ],
+            "additionalProperties": false
+          },
+          "b": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string"
+              },
+              "opening": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "room",
+              "opening"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "a",
+          "b"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assembly": {
+      "default": {
+        "transforms": {},
+        "confirmed": false
+      },
+      "type": "object",
+      "properties": {
+        "root": {
+          "type": "string"
+        },
+        "transforms": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "rot": {
+                "type": "number"
+              },
+              "mirror": {
+                "type": "boolean"
+              },
+              "tx": {
+                "type": "number"
+              },
+              "ty": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "rot",
+              "mirror",
+              "tx",
+              "ty"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "confirmed": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "transforms",
+        "confirmed"
+      ],
+      "additionalProperties": false
+    },
+    "items": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "d": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "w",
+                "d"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "variants": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "w": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "d": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "d"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": "string",
+                "enum": [
+                  "sketch-label",
+                  "listing",
+                  "photo",
+                  "user",
+                  "measured",
+                  "default",
+                  "derived"
+                ]
+              },
+              "conf": {
+                "type": "number"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "src"
+            ],
+            "additionalProperties": false
+          },
+          "color": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "parts",
+          "height"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "placements": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "rot": {
+            "default": 0,
+            "type": "number"
+          },
+          "flip": {
+            "default": false,
+            "type": "boolean"
+          },
+          "variant": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "item",
+          "room",
+          "x",
+          "y",
+          "rot",
+          "flip"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "annotations": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "note"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "rx": {
+            "default": 0,
+            "type": "number"
+          },
+          "ry": {
+            "default": 0,
+            "type": "number"
+          },
+          "targets": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "text": {
+            "default": "",
+            "type": "string"
+          },
+          "status": {
+            "default": "open",
+            "type": "string",
+            "enum": [
+              "open",
+              "done"
+            ]
+          },
+          "author": {
+            "default": "user",
+            "type": "string",
+            "enum": [
+              "user",
+              "agent"
+            ]
+          },
+          "reply": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "x",
+          "y",
+          "rx",
+          "ry",
+          "targets",
+          "text",
+          "status",
+          "author"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "name",
+    "units",
+    "rooms",
+    "links",
+    "assembly",
+    "items",
+    "placements",
+    "annotations"
+  ],
+  "additionalProperties": false
+}

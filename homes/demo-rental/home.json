@@ -1,0 +1,879 @@
+{
+  "schema": 1,
+  "name": "Demo rental (2 bed, 1 bath, real measurements)",
+  "units": "in",
+  "rooms": [
+    {
+      "id": "jill",
+      "name": "Jill",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 56.5,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": -90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 27,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 49.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 166.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e5",
+          "length": {
+            "v": 106,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e6",
+          "length": {
+            "v": 139.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "d1",
+          "edge": "e4",
+          "kind": "door",
+          "offset": 131,
+          "width": 35.5,
+          "hinge": "end",
+          "swing": "in",
+          "label": "door 1"
+        },
+        {
+          "id": "d2",
+          "edge": "e1",
+          "kind": "door",
+          "offset": 9,
+          "width": 25,
+          "hinge": "start",
+          "swing": "in",
+          "label": "door 2"
+        },
+        {
+          "id": "w1",
+          "edge": "e3",
+          "kind": "window",
+          "offset": 6.75,
+          "width": 36,
+          "sill": 41.5,
+          "height": 35,
+          "label": "window"
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "heat1",
+          "kind": "heater",
+          "rect": {
+            "x": 2,
+            "y": 1.5,
+            "w": 4,
+            "d": 136,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "baseboard heater"
+        }
+      ]
+    },
+    {
+      "id": "junie",
+      "name": "Junie",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 62.5,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": -90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 21.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 56.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 118,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e5",
+          "length": {
+            "v": 119,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e6",
+          "length": {
+            "v": 96.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "d1",
+          "edge": "e1",
+          "kind": "door",
+          "offset": 11,
+          "width": 27.5,
+          "hinge": "start",
+          "swing": "in",
+          "label": "door 1"
+        },
+        {
+          "id": "d2",
+          "edge": "e3",
+          "kind": "door",
+          "offset": 23,
+          "width": 28,
+          "hinge": "end",
+          "swing": "in",
+          "label": "door 2"
+        },
+        {
+          "id": "w1",
+          "edge": "e6",
+          "kind": "window",
+          "offset": 22,
+          "width": 35,
+          "sill": 40,
+          "height": 34.75,
+          "label": "window"
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "heat1",
+          "kind": "heater",
+          "rect": {
+            "x": 2,
+            "y": 23.5,
+            "w": 4,
+            "d": 70,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "baseboard heater"
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "name": "Living",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 27.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": -90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 48.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 77.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 111,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e5",
+          "length": {
+            "v": 105,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e6",
+          "length": {
+            "v": 62.5,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "o1",
+          "edge": "e6",
+          "kind": "opening",
+          "offset": 12.5,
+          "width": 46.5
+        },
+        {
+          "id": "d2",
+          "edge": "e2",
+          "kind": "door",
+          "offset": 11.5,
+          "width": 23,
+          "hinge": "end",
+          "swing": "in",
+          "label": "door 2"
+        },
+        {
+          "id": "w1",
+          "edge": "e3",
+          "kind": "window",
+          "offset": {
+            "v": 20.75,
+            "src": "derived",
+            "conf": 0.4
+          },
+          "width": {
+            "v": 36,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "height": {
+            "v": 47.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "faces": "S",
+          "label": "living room window"
+        }
+      ],
+      "obstacles": []
+    },
+    {
+      "id": "bath",
+      "name": "Bath",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 30.75,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 42.75,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 83.5,
+            "src": "user",
+            "conf": 0.5
+          },
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 58.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e5",
+          "length": {
+            "v": 52.75,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": 90
+        },
+        {
+          "id": "e6",
+          "length": {
+            "v": 15.75,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": -90
+        }
+      ],
+      "openings": [
+        {
+          "id": "d1",
+          "edge": "e2",
+          "kind": "door",
+          "offset": {
+            "v": 16.25,
+            "src": "user",
+            "conf": 1
+          },
+          "width": {
+            "v": 26.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "hinge": "end",
+          "swing": "in",
+          "label": "bath door"
+        },
+        {
+          "id": "w1",
+          "edge": "e4",
+          "kind": "window",
+          "offset": 17.625,
+          "width": 23.25,
+          "height": 22.25,
+          "label": "bath window"
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "sink",
+          "kind": "other",
+          "rect": {
+            "x": -22.249999999999993,
+            "y": 26.75,
+            "w": 26.5,
+            "d": 16.000000000000007,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "sink (26.5 in wide; depth assumed 16)"
+        },
+        {
+          "id": "tub",
+          "kind": "other",
+          "rect": {
+            "x": -52.75000000000001,
+            "y": -15.75,
+            "w": 30.000000000000014,
+            "d": 58.50000000000001,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "bathtub (30 in deep, full wall)"
+        },
+        {
+          "id": "toilet",
+          "kind": "other",
+          "rect": {
+            "x": -20.000000000000007,
+            "y": -15.75,
+            "w": 20.000000000000007,
+            "d": 28.000000000000004,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "toilet (size assumed; on the 52.75 in wall across from the sink)"
+        }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen (UNMEASURED estimate)",
+      "kind": "kitchen",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 119.5,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 90,
+            "src": "derived",
+            "conf": 0.2
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 119.5,
+            "src": "derived",
+            "conf": 0.5
+          },
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 90,
+            "src": "derived",
+            "conf": 0.2
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "ext",
+          "edge": "e1",
+          "kind": "door",
+          "offset": {
+            "v": 79.5,
+            "src": "derived",
+            "conf": 0.2
+          },
+          "width": {
+            "v": 36,
+            "src": "derived",
+            "conf": 0.2
+          },
+          "hinge": "end",
+          "swing": "in",
+          "label": "exterior door (width and position assumed)"
+        },
+        {
+          "id": "o1",
+          "edge": "e2",
+          "kind": "opening",
+          "offset": {
+            "v": 43.5,
+            "src": "derived",
+            "conf": 0.2
+          },
+          "width": {
+            "v": 46.5,
+            "src": "sketch-label",
+            "conf": 0.8
+          },
+          "label": "wide opening to living room"
+        },
+        {
+          "id": "w1",
+          "edge": "e4",
+          "kind": "window",
+          "offset": {
+            "v": 25.5,
+            "src": "derived",
+            "conf": 0.2
+          },
+          "width": {
+            "v": 34.5,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "height": {
+            "v": 22,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "label": "kitchen window (position assumed)"
+        }
+      ],
+      "obstacles": []
+    },
+    {
+      "id": "hall",
+      "name": "Hall (estimated)",
+      "kind": "hall",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 203.5,
+            "src": "derived",
+            "conf": 0.3
+          },
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 35,
+            "src": "derived",
+            "conf": 0.3
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 203.5,
+            "src": "derived",
+            "conf": 0.3
+          },
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 35,
+            "src": "derived",
+            "conf": 0.3
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "to_jill",
+          "edge": "e3",
+          "kind": "door",
+          "offset": 3.5,
+          "width": 25
+        },
+        {
+          "id": "to_living",
+          "edge": "e3",
+          "kind": "door",
+          "offset": 179.5,
+          "width": 23
+        },
+        {
+          "id": "to_bath",
+          "edge": "e1",
+          "kind": "door",
+          "offset": 62,
+          "width": 26.5
+        },
+        {
+          "id": "to_junie",
+          "edge": "e2",
+          "kind": "door",
+          "offset": 4,
+          "width": 27.5
+        }
+      ],
+      "obstacles": []
+    }
+  ],
+  "links": [
+    {
+      "id": "l_kit_living",
+      "a": {
+        "room": "living",
+        "opening": "o1"
+      },
+      "b": {
+        "room": "kitchen",
+        "opening": "o1"
+      }
+    },
+    {
+      "id": "l_hall_jill",
+      "a": {
+        "room": "hall",
+        "opening": "to_jill"
+      },
+      "b": {
+        "room": "jill",
+        "opening": "d2"
+      }
+    },
+    {
+      "id": "l_hall_living",
+      "a": {
+        "room": "hall",
+        "opening": "to_living"
+      },
+      "b": {
+        "room": "living",
+        "opening": "d2"
+      }
+    },
+    {
+      "id": "l_hall_bath",
+      "a": {
+        "room": "hall",
+        "opening": "to_bath"
+      },
+      "b": {
+        "room": "bath",
+        "opening": "d1"
+      }
+    },
+    {
+      "id": "l_hall_junie",
+      "a": {
+        "room": "hall",
+        "opening": "to_junie"
+      },
+      "b": {
+        "room": "junie",
+        "opening": "d1"
+      }
+    }
+  ],
+  "assembly": {
+    "root": "living",
+    "transforms": {
+      "living": {
+        "rot": 0,
+        "mirror": false,
+        "tx": 0,
+        "ty": 0
+      },
+      "kitchen": {
+        "rot": 179.99999999999994,
+        "mirror": true,
+        "tx": -123.99999999999994,
+        "ty": 93.50000000000009
+      },
+      "hall": {
+        "rot": 270,
+        "mirror": false,
+        "tx": -12.000000000000007,
+        "ty": -10.500000000000018
+      },
+      "jill": {
+        "rot": 270,
+        "mirror": false,
+        "tx": 27.49999999999995,
+        "ty": -176.50000000000003
+      },
+      "bath": {
+        "rot": 0,
+        "mirror": false,
+        "tx": -47.25000000000004,
+        "ty": -115.25
+      },
+      "junie": {
+        "rot": 180,
+        "mirror": false,
+        "tx": 30.499999999999943,
+        "ty": -218.50000000000003
+      }
+    },
+    "confirmed": false
+  },
+  "items": [
+    {
+      "id": "ldesk",
+      "name": "L desk (reversible)",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 50.5,
+          "d": 19
+        },
+        {
+          "x": 31.5,
+          "y": 19,
+          "w": 19,
+          "d": 23.5
+        }
+      ],
+      "height": 29,
+      "source": {
+        "src": "listing",
+        "conf": 0.95,
+        "note": "Amazon listing: 50.5 x 42.5, 29 high"
+      }
+    },
+    {
+      "id": "loft",
+      "name": "Loft bed + slide",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 76.7,
+          "d": 57.2
+        }
+      ],
+      "height": 60,
+      "source": {
+        "src": "listing",
+        "conf": 0.5,
+        "note": "listing: 76.7 long; total footprint with slide run-out unconfirmed"
+      }
+    },
+    {
+      "id": "toyshelf",
+      "name": "Toy storage shelf",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 57,
+          "d": 12.5
+        }
+      ],
+      "height": 31,
+      "source": {
+        "src": "listing",
+        "conf": 0.9
+      }
+    },
+    {
+      "id": "playkit",
+      "name": "Play kitchen",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 49.4,
+          "d": 11.73
+        }
+      ],
+      "height": 43.5,
+      "source": {
+        "src": "listing",
+        "conf": 0.95
+      }
+    },
+    {
+      "id": "ldesk_r",
+      "name": "L desk (turned)",
+      "parts": [
+        {
+          "x": 23.5,
+          "y": 0,
+          "w": 19,
+          "d": 50.5
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 23.5,
+          "d": 19
+        }
+      ],
+      "height": 29,
+      "source": {
+        "src": "listing",
+        "conf": 0.95
+      }
+    },
+    {
+      "id": "toyshelf_r",
+      "name": "Toy shelf (turned)",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 12.5,
+          "d": 57
+        }
+      ],
+      "height": 31,
+      "source": {
+        "src": "listing",
+        "conf": 0.9
+      }
+    }
+  ],
+  "placements": [
+    {
+      "id": "p_desk",
+      "item": "ldesk_r",
+      "room": "jill",
+      "x": 63.5,
+      "y": -27,
+      "rot": 0,
+      "flip": false
+    },
+    {
+      "id": "p_loft",
+      "item": "loft",
+      "room": "junie",
+      "x": 42.3,
+      "y": 39.3,
+      "rot": 0,
+      "flip": false
+    },
+    {
+      "id": "p_shelf",
+      "item": "toyshelf_r",
+      "room": "junie",
+      "x": 8,
+      "y": 35.5,
+      "rot": 0,
+      "flip": false
+    }
+  ],
+  "annotations": []
+}

@@ -1,0 +1,676 @@
+{
+  "schema": 1,
+  "name": "Two-bedroom rental (sample)",
+  "units": "in",
+  "north": 90,
+  "entry": {
+    "room": "hall",
+    "opening": "hall_front"
+  },
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Living room",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 180,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 96,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 60,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": -90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 54,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e5",
+          "length": {
+            "v": 120,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e6",
+          "length": {
+            "v": 150,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "liv_hall",
+          "edge": "e2",
+          "kind": "door",
+          "offset": 30,
+          "width": 32,
+          "hinge": "end",
+          "swing": "out",
+          "label": "to hall"
+        },
+        {
+          "id": "liv_bed2",
+          "edge": "e5",
+          "kind": "door",
+          "offset": 68,
+          "width": 32,
+          "hinge": "end",
+          "swing": "out",
+          "label": "to bedroom 2"
+        },
+        {
+          "id": "liv_win_s",
+          "edge": "e1",
+          "kind": "window",
+          "offset": 60,
+          "width": 60,
+          "sill": 30,
+          "height": 54,
+          "faces": "S",
+          "label": "south window"
+        },
+        {
+          "id": "liv_win_w",
+          "edge": "e6",
+          "kind": "window",
+          "offset": 50,
+          "width": 60,
+          "sill": 36,
+          "height": 54,
+          "faces": "W",
+          "label": "west window"
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "liv_heater",
+          "kind": "heater",
+          "rect": {
+            "x": 62,
+            "y": 0,
+            "w": 56,
+            "d": 6,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "baseboard heater"
+        },
+        {
+          "id": "liv_outlet",
+          "kind": "outlet",
+          "rect": {
+            "x": 150,
+            "y": 0,
+            "w": 6,
+            "d": 2,
+            "rot": 0
+          },
+          "hard": false,
+          "label": "outlet"
+        }
+      ],
+      "statedArea": 163
+    },
+    {
+      "id": "hall",
+      "name": "Hall",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e4",
+          "length": {
+            "v": 48,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 132,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 48,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e1",
+          "length": {
+            "v": 132,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "hall_front",
+          "edge": "e2",
+          "kind": "door",
+          "offset": 0.5,
+          "width": 36,
+          "hinge": "end",
+          "swing": "in",
+          "label": "front door"
+        },
+        {
+          "id": "hall_liv",
+          "edge": "e1",
+          "kind": "door",
+          "offset": 30,
+          "width": 32,
+          "hinge": "end",
+          "swing": "in",
+          "label": "to living"
+        },
+        {
+          "id": "hall_bed1",
+          "edge": "e4",
+          "kind": "door",
+          "offset": 11.5,
+          "width": 32,
+          "hinge": "end",
+          "swing": "out",
+          "label": "to bedroom 1"
+        }
+      ],
+      "obstacles": []
+    },
+    {
+      "id": "bed1",
+      "name": "Bedroom 1",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e1",
+          "length": {
+            "v": 84,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 24,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": -90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 36,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": {
+            "v": 86,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e5",
+          "length": {
+            "v": 120,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e6",
+          "length": {
+            "v": 110,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "b1_hall",
+          "edge": "e5",
+          "kind": "door",
+          "offset": 11.5,
+          "width": 32,
+          "hinge": "end",
+          "swing": "in",
+          "label": "to hall"
+        },
+        {
+          "id": "b1_win",
+          "edge": "e6",
+          "kind": "window",
+          "offset": 33.5,
+          "width": 40,
+          "sill": 36,
+          "height": 48,
+          "faces": "E",
+          "label": "east window"
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "b1_heater",
+          "kind": "heater",
+          "rect": {
+            "x": 6,
+            "y": 80.5,
+            "w": 6,
+            "d": 48,
+            "rot": -180
+          },
+          "hard": true,
+          "label": "baseboard heater"
+        }
+      ]
+    },
+    {
+      "id": "bed2",
+      "name": "Bedroom 2",
+      "kind": "room",
+      "edges": [
+        {
+          "id": "e4",
+          "length": {
+            "v": 110,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": {
+            "v": 96,
+            "src": "photo",
+            "conf": 0.5
+          },
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": {
+            "v": 110,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        },
+        {
+          "id": "e1",
+          "length": {
+            "v": 96,
+            "src": "sketch-label",
+            "conf": 0.9
+          },
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "b2_living",
+          "edge": "e4",
+          "kind": "door",
+          "offset": 58,
+          "width": 32,
+          "hinge": "end",
+          "swing": "in",
+          "label": "to living"
+        },
+        {
+          "id": "b2_win",
+          "edge": "e2",
+          "kind": "window",
+          "offset": 60,
+          "width": 40,
+          "sill": 30,
+          "height": 54,
+          "faces": "N",
+          "label": "north window"
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "b2_heater",
+          "kind": "heater",
+          "rect": {
+            "x": 12,
+            "y": 90,
+            "w": 36,
+            "d": 6,
+            "rot": 0
+          },
+          "hard": true,
+          "label": "baseboard heater"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "a": {
+        "room": "living",
+        "opening": "liv_hall"
+      },
+      "b": {
+        "room": "hall",
+        "opening": "hall_liv"
+      }
+    },
+    {
+      "id": "l2",
+      "a": {
+        "room": "living",
+        "opening": "liv_bed2"
+      },
+      "b": {
+        "room": "bed2",
+        "opening": "b2_living"
+      }
+    },
+    {
+      "id": "l3",
+      "a": {
+        "room": "hall",
+        "opening": "hall_bed1"
+      },
+      "b": {
+        "room": "bed1",
+        "opening": "b1_hall"
+      }
+    }
+  ],
+  "assembly": {
+    "root": "living",
+    "transforms": {
+      "living": {
+        "rot": 0,
+        "mirror": false,
+        "tx": 0,
+        "ty": 0
+      },
+      "hall": {
+        "rot": 180,
+        "mirror": true,
+        "tx": 184.5,
+        "ty": 132
+      },
+      "bed2": {
+        "rot": 0,
+        "mirror": true,
+        "tx": 110.00000000000001,
+        "ty": 154.49999999999997
+      },
+      "bed1": {
+        "rot": 180,
+        "mirror": false,
+        "tx": 304.5,
+        "ty": 246.5
+      }
+    },
+    "confirmed": false
+  },
+  "items": [
+    {
+      "id": "queen",
+      "name": "Queen bed",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 60,
+          "d": 80
+        }
+      ],
+      "height": 24,
+      "source": {
+        "src": "listing",
+        "conf": 0.95
+      }
+    },
+    {
+      "id": "dresser",
+      "name": "Dresser",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 36,
+          "d": 18
+        }
+      ],
+      "height": 32,
+      "source": {
+        "src": "listing",
+        "conf": 0.9
+      }
+    },
+    {
+      "id": "ldesk",
+      "name": "L desk",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 60,
+          "d": 24
+        },
+        {
+          "x": 36,
+          "y": 24,
+          "w": 24,
+          "d": 36
+        }
+      ],
+      "height": 30,
+      "source": {
+        "src": "listing",
+        "conf": 0.9
+      }
+    },
+    {
+      "id": "sofa",
+      "name": "Sofa",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 84,
+          "d": 36
+        }
+      ],
+      "height": 34,
+      "source": {
+        "src": "listing",
+        "conf": 0.9
+      }
+    },
+    {
+      "id": "shelf",
+      "name": "Bookshelf",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 30,
+          "d": 12
+        }
+      ],
+      "height": 72,
+      "source": {
+        "src": "listing",
+        "conf": 0.9
+      }
+    },
+    {
+      "id": "loft",
+      "name": "Loft bed",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 40,
+          "d": 76
+        }
+      ],
+      "height": 70,
+      "variants": {
+        "slide out": [
+          {
+            "x": 0,
+            "y": 0,
+            "w": 40,
+            "d": 76
+          },
+          {
+            "x": 40,
+            "y": 10,
+            "w": 22,
+            "d": 60
+          }
+        ]
+      },
+      "source": {
+        "src": "listing",
+        "conf": 0.5,
+        "note": "listing screenshot does not show the slide run-out"
+      }
+    }
+  ],
+  "placements": [
+    {
+      "id": "p_bed",
+      "item": "queen",
+      "room": "bed1",
+      "x": 72.5,
+      "y": 86.5,
+      "rot": -180,
+      "flip": false
+    },
+    {
+      "id": "p_dresser1",
+      "item": "dresser",
+      "room": "bed1",
+      "x": 102,
+      "y": 68.5,
+      "rot": -90,
+      "flip": false
+    },
+    {
+      "id": "p_sofa",
+      "item": "sofa",
+      "room": "living",
+      "x": 36,
+      "y": 8,
+      "rot": 90,
+      "flip": false
+    },
+    {
+      "id": "p_shelf",
+      "item": "shelf",
+      "room": "living",
+      "x": 126,
+      "y": 84,
+      "rot": 0,
+      "flip": false
+    },
+    {
+      "id": "p_desk",
+      "item": "ldesk",
+      "room": "bed2",
+      "x": 108,
+      "y": 96,
+      "rot": -180,
+      "flip": true
+    },
+    {
+      "id": "p_loft",
+      "item": "loft",
+      "room": "bed2",
+      "x": 0,
+      "y": 13.5,
+      "rot": 0,
+      "flip": true
+    },
+    {
+      "id": "p_dresser2",
+      "item": "dresser",
+      "room": "bed2",
+      "x": 50,
+      "y": 5.5,
+      "rot": 0,
+      "flip": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "a1",
+      "kind": "circle",
+      "x": 42,
+      "y": 169,
+      "rx": 30,
+      "ry": 22,
+      "targets": [
+        "p_dresser2",
+        "b2_living"
+      ],
+      "text": "Dresser blocks the door. Find it another wall?",
+      "status": "open",
+      "author": "user"
+    }
+  ]
+}

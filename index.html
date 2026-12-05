@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenPlan</title>
+  <link rel="stylesheet" href="/src/web/style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">OpenPlan <span id="homename"></span></div>
+    <nav id="tabs">
+      <button data-view="plan" class="on">Plan</button>
+      <button data-view="3d">3D</button>
+      <button data-view="walk">Walk</button>
+    </nav>
+    <div id="tools">
+      <button data-tool="select" class="on" title="Drag furniture (V)">Move</button>
+      <button data-tool="circle" title="Circle something and comment (C)">Circle</button>
+      <button data-tool="note" title="Drop a note (N)">Note</button>
+    </div>
+    <div class="spacer"></div>
+    <span id="status"></span>
+    <button id="arrange" title="Arrange rooms: drag a room, R turns it, F mirrors it (A)">Arrange rooms</button>
+    <button id="units" title="Switch feet/metres (M)">ft / m</button>
+    <button id="ai" title="Add rooms and details using any AI assistant">Add with AI</button>
+    <button id="keys" title="Keyboard shortcuts (?)">?</button>
+    <button id="export" title="Printable sheet for listings (save as PDF)">Export sheet</button>
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  </header>
+  <main>
+    <section id="stage"><svg id="plan"></svg><div id="three"></div><div id="hud"></div><div id="compass"><span>N</span></div></section>
+    <aside id="panel"></aside>
+  </main>
+  <div id="help" hidden></div>
+  <div id="toast"></div>
+  <script type="module" src="/src/web/main.ts"></script>
+</body>
+</html>

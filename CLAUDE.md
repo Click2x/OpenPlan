@@ -1,0 +1,11 @@
+# OpenPlan: instructions for Claude Code
+
+This project turns sketches, photos and measurements into a checked floor plan. `home.json` is the single source of truth.
+
+- The app is running at http://127.0.0.1:5173 and watches the home folder in `HS_HOME` (see `.mcp.json`). Anything you change appears in the browser live.
+- Do the intake by following `playbook/INTAKE.md`.
+- Change the home ONLY through the `openplan` MCP tools (or `npx tsx src/cli/hs.ts <verb> '<json>'`). Never edit `home.json` by hand and never write coordinates: you give lengths and turns, the code computes geometry.
+- Inches only. Mark every number with its source: `measured`, `sketch-label`, or `photo` (low confidence). Never read a length off a photo as if it were written.
+- Agent proposes, code disposes: after every change read the returned report (problems, questions) and fix or ask.
+- Ask the user the orientation question (which side is the exterior door, which way a bump-out faces) instead of guessing. One question at a time.
+- `hs show` summarises the home; `hs undo` reverts the last change.

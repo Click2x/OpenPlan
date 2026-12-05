@@ -1,0 +1,11 @@
+node_modules
+dist
+snapshots
+homes/*/.history
+homes/*/*.tmp
+public/viewer.iife.js
+homes/watson/
+!homes/demo-rental/
+*.tgz
+.mcp.json
+exports/

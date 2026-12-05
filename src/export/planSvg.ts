@@ -1,0 +1,63 @@
+import type { Home } from '../core';
+import { fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, obstaclePoly, bbox, centroid, v, type V } from '../core';
+
+export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+export const ftin = (inches: number) => { const t = Math.round(inches); const f = Math.floor(t / 12); const i = t - f * 12; return i ? `${f}′ ${i}″` : `${f}′`; };
+const P = (p: V) => `${+p.x.toFixed(2)},${+(-p.y).toFixed(2)}`;
+const path = (pts: V[]) => 'M' + pts.map(P).join('L') + 'Z';
+
+export interface PlanSvgOptions {
+  roomIds?: string[]; furniture?: boolean; items?: 'names' | 'numbers' | 'none'; dims?: boolean; roomLabels?: boolean;
+  status?: Record<string, 'ok' | 'warn' | 'bad'>; background?: string; pad?: number;
+  /** print to scale: 48 means 1/4 in = 1 ft (1:48). Sets physical width/height so it prints true size. */ scale?: number;
+}
+export interface PlanSvg { svg: string; viewBox: string; numbering: { n: number; placement: string }[] }
+
+/** Vector plan used by the sheets and the SVG export. Pure string output, no DOM. */
+export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
+  const hg = buildHome(home), pad = o.pad ?? 36, sys = home.display ?? 'imperial', L = (x: number) => fmtLen(x, sys);
+  const rooms = hg.rooms.filter(r => !o.roomIds || o.roomIds.includes(r.room.id));
+  const all = rooms.flatMap(r => polyToWorld(hg, r.room.id, r.poly));
+  const b = bbox(all.length ? all : [v(0, 0), v(100, 100)]);
+  const out: string[] = [], numbering: PlanSvg['numbering'] = [];
+  const STATUS = { ok: '#6fae9b', warn: '#e8b24a', bad: '#d6564e' };
+  for (const rg of rooms) out.push(`<path d="${path(polyToWorld(hg, rg.room.id, rg.poly))}" fill="none" stroke="#2b2924" stroke-width="${rg.thickness * 2}"/>`);
+  for (const rg of rooms) {
+    const w = polyToWorld(hg, rg.room.id, rg.poly), c = centroid(w), bb = bbox(rg.poly);
+    out.push(`<path d="${path(w)}" fill="#fbf9f3"/>`);
+    if (o.roomLabels !== false) out.push(`<text x="${c.x}" y="${-c.y - 1}" text-anchor="middle" font-size="9" font-weight="600" fill="#3a372f">${esc(rg.room.name)}</text><text x="${c.x}" y="${-c.y + 9}" text-anchor="middle" font-size="7" fill="#7a7568">${L(bb.x1 - bb.x0)} × ${L(bb.y1 - bb.y0)}${rg.poly.length > 4 ? ' (irregular)' : ''}</text>`);
+  }
+  for (const op of hg.openings.filter(x => rooms.some(r => r.room.id === x.room))) {
+    const rg = hg.byId.get(op.room)!, a = toWorld(hg, op.room, op.a), c = toWorld(hg, op.room, op.b), n = vecToWorld(hg, op.room, op.nOut), t = rg.thickness;
+    const A = v(a.x + n.x * t / 2, a.y + n.y * t / 2), B = v(c.x + n.x * t / 2, c.y + n.y * t / 2);
+    out.push(`<line x1="${A.x}" y1="${-A.y}" x2="${B.x}" y2="${-B.y}" stroke="${op.op.kind === 'window' ? '#bcd9e8' : '#fbf9f3'}" stroke-width="${t + 0.6}"/>`);
+    if (op.swingPoly && op.swingsIn) out.push(`<path d="${path(polyToWorld(hg, op.room, op.swingPoly))}" fill="none" stroke="#9a9484" stroke-width=".5" stroke-dasharray="2 1.5"/>`);
+  }
+  if (o.furniture) {
+    for (const rg of rooms) for (const ob of rg.room.obstacles) out.push(`<path d="${path(polyToWorld(hg, rg.room.id, obstaclePoly(ob)))}" fill="#e8b4ae" stroke="#b6342d" stroke-width=".4"/>`);
+    let n = 0;
+    for (const pl of home.placements) {
+      const it = itemOf(home, pl); if (!it || !rooms.some(r => r.room.id === pl.room)) continue;
+      const parts = footprint(it, pl).map(q => polyToWorld(hg, pl.room, q)), c = centroid(parts.flat());
+      const fill = o.status ? STATUS[o.status[pl.id] ?? 'ok'] : '#d9d3c4';
+      for (const q of parts) out.push(`<path d="${path(q)}" fill="${fill}" fill-opacity="${o.status ? 0.75 : 1}" stroke="#6b6757" stroke-width=".5"/>`);
+      if (o.items === 'numbers') { n++; numbering.push({ n, placement: pl.id }); out.push(`<circle cx="${c.x}" cy="${-c.y}" r="5.5" fill="#26241f"/><text x="${c.x}" y="${-c.y + 2.4}" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">${n}</text>`); }
+      else if (o.items !== 'none') out.push(`<text x="${c.x}" y="${-c.y + 2}" text-anchor="middle" font-size="5.5" fill="#3a372f">${esc(it.name)}</text>`);
+    }
+  }
+  if (o.dims !== false) for (const rg of rooms) for (const e of rg.edges) {
+    if (e.len < 30) continue;
+    const a = toWorld(hg, rg.room.id, e.a), c = toWorld(hg, rg.room.id, e.b), n = vecToWorld(hg, rg.room.id, e.nIn);
+    const m = v((a.x + c.x) / 2 - n.x * (rg.thickness + 6), (a.y + c.y) / 2 - n.y * (rg.thickness + 6));
+    out.push(`<text x="${m.x}" y="${-m.y + 2}" text-anchor="middle" font-size="5.5" fill="${e.conf < 0.8 ? '#b9780a' : '#8c8672'}">${L(e.len)}${e.conf < 0.8 ? '*' : ''}</text>`);
+  }
+  const sx = b.x0 - pad + 8, sy = -(b.y0 - pad + 10);
+  out.push(`<path d="M${sx},${sy}h${sys === 'metric' ? 39.37 : 60}" stroke="#2b2924" stroke-width="1.5"/><text x="${sx}" y="${sy - 3}" font-size="6" fill="#2b2924">${sys === 'metric' ? '1 m' : '5′'}</text>`);
+  const nAng = (home.north ?? 90) - 90;
+  out.push(`<g transform="translate(${b.x1 + pad - 14} ${-(b.y1 + pad - 16)}) rotate(${-nAng})"><path d="M0,-9L4,5L0,2L-4,5Z" fill="#2b2924"/><text y="-12" text-anchor="middle" font-size="7" font-weight="700">N</text></g>`);
+  const viewBox = `${b.x0 - pad} ${-(b.y1 + pad)} ${b.x1 - b.x0 + pad * 2} ${b.y1 - b.y0 + pad * 2}`;
+  const bg = o.background ? `<rect x="${b.x0 - pad}" y="${-(b.y1 + pad)}" width="${b.x1 - b.x0 + pad * 2}" height="${b.y1 - b.y0 + pad * 2}" fill="${o.background}"/>` : '';
+  const vw = b.x1 - b.x0 + pad * 2, vh = b.y1 - b.y0 + pad * 2;
+  const phys = o.scale && o.scale > 0 ? ` width="${+(vw / o.scale).toFixed(3)}in" height="${+(vh / o.scale).toFixed(3)}in"` : '';
+  return { svg: `<svg viewBox="${viewBox}"${phys} xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">${bg}${out.join('')}</svg>`, viewBox, numbering };
+}
