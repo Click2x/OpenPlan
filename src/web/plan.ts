@@ -43,7 +43,7 @@ export function render() {
   // rooms
   for (const rg of hg.rooms) {
     const id = rg.room.id, poly = polyToWorld(hg, id, rg.poly);
-    out.push(`<path d="${path(poly)}" fill="none" stroke="#3a372f" stroke-width="${rg.thickness * 2}" stroke-linejoin="miter"/>`);
+    if (rg.room.kind !== 'closet') out.push(`<path d="${path(poly)}" fill="none" stroke="#3a372f" stroke-width="${rg.thickness * 2}" stroke-linejoin="miter"/>`);
   }
   for (const rg of hg.rooms) {
     const id = rg.room.id, poly = polyToWorld(hg, id, rg.poly), st = state.val.rooms.find(r => r.id === id);
@@ -51,6 +51,8 @@ export function render() {
     const c = centroid(poly);
     out.push(`<text x="${c.x}" y="${-c.y}" text-anchor="middle" font-size="9" font-weight="600" fill="#b5ae9b">${esc(rg.room.name)}${st?.status === 'blocked' ? ' ⚠ does not close' : ''}</text>`);
   }
+  // closets sit inside the house outline: their walls straddle the shared edge so the wall stays visible
+  for (const rg of hg.rooms) if (rg.room.kind === 'closet') out.push(`<path d="${path(polyToWorld(hg, rg.room.id, rg.poly))}" fill="none" stroke="#3a372f" stroke-width="${rg.thickness}" stroke-linejoin="miter" pointer-events="none"/>`);
   if (state.arrange) for (const rg of hg.rooms) {
     const sel = rg.room.id === state.selRoom, poly = polyToWorld(hg, rg.room.id, rg.poly);
     out.push(`<path d="${path(poly)}" fill="${sel ? 'rgba(61,143,122,.14)' : 'none'}" stroke="${sel ? '#3d8f7a' : '#9a9484'}" stroke-width="${sel ? 2.4 : 1}" stroke-dasharray="${sel ? '0' : '4 3'}" pointer-events="none"/>`);

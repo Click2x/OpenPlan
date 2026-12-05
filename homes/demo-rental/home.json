@@ -582,6 +582,123 @@
       ],
       "openings": [],
       "obstacles": []
+    },
+    {
+      "id": "closet_junie",
+      "name": "Junie's closet",
+      "kind": "closet",
+      "edges": [
+        {
+          "id": "e1",
+          "length": 62.5,
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": 21.5,
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": 62.5,
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": 21.5,
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "door",
+          "edge": "e3",
+          "kind": "door",
+          "offset": 24,
+          "width": 27.5,
+          "swing": "out",
+          "label": "closet door"
+        }
+      ],
+      "obstacles": []
+    },
+    {
+      "id": "closet_jill",
+      "name": "Jill's closet",
+      "kind": "closet",
+      "edges": [
+        {
+          "id": "e1",
+          "length": 56,
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": 27.5,
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": 56,
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": 27.5,
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "door",
+          "edge": "e1",
+          "kind": "door",
+          "offset": 22,
+          "width": 25,
+          "swing": "out",
+          "label": "closet door"
+        }
+      ],
+      "obstacles": []
+    },
+    {
+      "id": "closet_living",
+      "name": "Living room closet",
+      "kind": "closet",
+      "edges": [
+        {
+          "id": "e1",
+          "length": 27.5,
+          "turn": 90
+        },
+        {
+          "id": "e2",
+          "length": 64,
+          "turn": 90
+        },
+        {
+          "id": "e3",
+          "length": 27.5,
+          "turn": 90
+        },
+        {
+          "id": "e4",
+          "length": 64,
+          "turn": 90
+        }
+      ],
+      "openings": [
+        {
+          "id": "door",
+          "edge": "e2",
+          "kind": "door",
+          "offset": 29.5,
+          "width": 23,
+          "swing": "out",
+          "label": "closet door"
+        }
+      ],
+      "obstacles": []
     }
   ],
   "links": [
@@ -594,6 +711,39 @@
       "b": {
         "room": "kitchen",
         "opening": "o1"
+      }
+    },
+    {
+      "id": "l_closet_junie",
+      "a": {
+        "room": "junie",
+        "opening": "d1"
+      },
+      "b": {
+        "room": "closet_junie",
+        "opening": "door"
+      }
+    },
+    {
+      "id": "l_closet_jill",
+      "a": {
+        "room": "jill",
+        "opening": "d2"
+      },
+      "b": {
+        "room": "closet_jill",
+        "opening": "door"
+      }
+    },
+    {
+      "id": "l_closet_living",
+      "a": {
+        "room": "living",
+        "opening": "d2"
+      },
+      "b": {
+        "room": "closet_living",
+        "opening": "door"
       }
     }
   ],
@@ -635,9 +785,27 @@
         "mirror": false,
         "tx": 119,
         "ty": -181
+      },
+      "closet_junie": {
+        "rot": 0,
+        "mirror": false,
+        "tx": 0,
+        "ty": -118
+      },
+      "closet_jill": {
+        "rot": 0,
+        "mirror": false,
+        "tx": 172.5,
+        "ty": -27.5
+      },
+      "closet_living": {
+        "rot": 0,
+        "mirror": false,
+        "tx": 123.5,
+        "ty": -353
       }
     },
-    "confirmed": true
+    "confirmed": false
   },
   "items": [
     {

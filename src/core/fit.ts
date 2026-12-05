@@ -185,6 +185,7 @@ function passage(home: Home, hg: HomeG, rep: FitReport, push: (pid: string | nul
   for (const l of home.links) {
     const a = hg.openings.find(o => o.room === l.a.room && o.op.id === l.a.opening), b = hg.openings.find(o => o.room === l.b.room && o.op.id === l.b.opening);
     if (!a || !b) continue;
+    if (hg.byId.get(a.room)?.room.kind === 'closet' || hg.byId.get(b.room)?.room.kind === 'closet') continue; // furniture is not carried into closets
     const e = { width: Math.min(a.width, b.width), h: Math.min(a.height, b.height) };
     (adj.get(a.room) ?? adj.set(a.room, []).get(a.room)!).push({ to: b.room, label: a.op.label ?? a.op.id, ...e });
     (adj.get(b.room) ?? adj.set(b.room, []).get(b.room)!).push({ to: a.room, label: b.op.label ?? b.op.id, ...e });
