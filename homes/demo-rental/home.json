@@ -630,13 +630,13 @@
         "rot": 0,
         "mirror": false,
         "tx": 126,
-        "ty": -366
+        "ty": -375.5
       },
       "kitchen": {
         "rot": 0,
         "mirror": false,
         "tx": 8.5,
-        "ty": -410
+        "ty": -419.5
       },
       "jill": {
         "rot": 180,
@@ -648,7 +648,7 @@
         "rot": 0,
         "mirror": false,
         "tx": 76.5,
-        "ty": -299.5
+        "ty": -308.2
       },
       "junie": {
         "rot": 0,
