@@ -72,7 +72,7 @@
           "width": 35.5,
           "hinge": "end",
           "swing": "in",
-          "label": "closet door"
+          "label": "door to hall"
         },
         {
           "id": "d2",
@@ -82,7 +82,7 @@
           "width": 25,
           "hinge": "start",
           "swing": "in",
-          "label": "door 2"
+          "label": "closet door"
         },
         {
           "id": "w1",
@@ -180,7 +180,7 @@
           "width": 27.5,
           "hinge": "start",
           "swing": "in",
-          "label": "door 1"
+          "label": "closet door"
         },
         {
           "id": "d2",
@@ -190,7 +190,7 @@
           "width": 28,
           "hinge": "end",
           "swing": "in",
-          "label": "closet door"
+          "label": "door to hall"
         },
         {
           "id": "w1",
@@ -293,7 +293,7 @@
           "width": 23,
           "hinge": "end",
           "swing": "in",
-          "label": "door 2"
+          "label": "closet door"
         },
         {
           "id": "w1",
