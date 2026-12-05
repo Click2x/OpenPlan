@@ -11,132 +11,146 @@ rem    test.bat /noclaude       skip installing Claude Code
 rem    test.bat /tests          run the test suite after installing
 rem ================================================================
 
+call :main %*
+echo.
+echo Finished. This window stays open so you can read the messages above.
+pause
+exit /b
+
+:main
 set "HOMEDIR="
 set "NOCLAUDE="
 set "RUNTESTS="
 :args
 if "%~1"=="" goto argsdone
-if /i "%~1"=="/noclaude" (set "NOCLAUDE=1") else if /i "%~1"=="/tests" (set "RUNTESTS=1") else (set "HOMEDIR=%~1")
+if /i "%~1"=="/noclaude" set "NOCLAUDE=1"& goto nextarg
+if /i "%~1"=="/tests" set "RUNTESTS=1"& goto nextarg
+set "HOMEDIR=%~1"
+:nextarg
 shift
 goto args
 :argsdone
-if not defined HOMEDIR (
-  if exist "homes\demo-rental\home.json" (set "HOMEDIR=homes\demo-rental") else (set "HOMEDIR=homes\sample")
-)
-if not exist "%HOMEDIR%\home.json" (
-  echo [!] "%HOMEDIR%\home.json" not found.
-  if /i "%HOMEDIR%"=="homes\sample" echo     Run: npm run sample   (after setup) to create it.
-)
+if defined HOMEDIR goto havehome
+set "HOMEDIR=homes\sample"
+if exist "homes\demo-rental\home.json" set "HOMEDIR=homes\demo-rental"
+:havehome
 set "PORT=5173"
 
 echo.
 echo === 1/5  Node.js ===
-call :needNode
-if errorlevel 1 goto :fail
+where node >nul 2>nul
+if errorlevel 1 goto installnode
+for /f "tokens=1 delims=." %%v in ('node -v') do set "NODEMAJOR=%%v"
+set "NODEMAJOR=%NODEMAJOR:v=%"
+if %NODEMAJOR% LSS 20 goto installnode
+echo Node %NODEMAJOR% found.
+goto nodeok
+:installnode
+echo Node.js 20 or newer is needed. Installing with winget...
+where winget >nul 2>nul
+if errorlevel 1 goto nodemanual
+winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+set "PATH=%PATH%;%ProgramFiles%\nodejs"
+where node >nul 2>nul
+if errorlevel 1 goto nodemanual
+echo Node installed.
+goto nodeok
+:nodemanual
+echo [X] Could not install Node.js automatically.
+echo     Install the LTS version from https://nodejs.org then run test.bat again.
+goto fail
+:nodeok
 
 echo.
 echo === 2/5  Project packages ===
 call npm install --no-fund --no-audit
-if errorlevel 1 (echo [X] npm install failed. Check your internet connection and run test.bat again.& goto :fail)
-if not exist "%HOMEDIR%\home.json" if /i "%HOMEDIR%"=="homes\sample" call npm run sample
+if errorlevel 1 goto npmfail
+if exist "%HOMEDIR%\home.json" goto havejson
+if /i "%HOMEDIR%"=="homes\sample" call npm run sample
+:havejson
+if not exist "%HOMEDIR%\home.json" echo [!] %HOMEDIR%\home.json not found. The app will start empty.
+goto claudestep
+:npmfail
+echo [X] npm install failed. Check your internet connection and run test.bat again.
+goto fail
 
+:claudestep
 echo.
 echo === 3/5  Claude Code ===
-if defined NOCLAUDE (
-  echo Skipped.
-) else (
-  where claude >nul 2>nul
-  if errorlevel 1 (
-    echo Installing Claude Code...
-    call npm install -g @anthropic-ai/claude-code
-    set "PATH=!PATH!;%AppData%\npm"
-    where claude >nul 2>nul
-    if errorlevel 1 (echo [!] Claude Code did not install. You can still use the app: use the "Add with AI" button.) else (echo Claude Code installed.)
-  ) else (echo Already installed.)
-)
+if defined NOCLAUDE goto claudeskip
+where claude >nul 2>nul
+if not errorlevel 1 goto claudehave
+echo Installing Claude Code...
+call npm install -g @anthropic-ai/claude-code
+set "PATH=%PATH%;%AppData%\npm"
+where claude >nul 2>nul
+if errorlevel 1 goto claudefail
+echo Claude Code installed.
+goto mcpstep
+:claudehave
+echo Already installed.
+goto mcpstep
+:claudeskip
+echo Skipped.
+goto mcpstep
+:claudefail
+echo [!] Claude Code did not install. You can still use the app: click Add with AI inside it.
 
+:mcpstep
 echo.
 echo === 4/5  Connect Claude Code to OpenPlan ===
 set "HSJSON=%HOMEDIR:\=/%"
-(
-  echo {
-  echo   "mcpServers": {
-  echo     "openplan": {
-  echo       "command": "npx",
-  echo       "args": ["tsx", "src/mcp/server.ts"],
-  echo       "env": { "HS_HOME": "%HSJSON%" }
-  echo     }
-  echo   }
-  echo }
-) > ".mcp.json"
-echo Wrote .mcp.json  (home folder: %HOMEDIR%)
+> ".mcp.json" echo {
+>> ".mcp.json" echo   "mcpServers": {
+>> ".mcp.json" echo     "openplan": {
+>> ".mcp.json" echo       "command": "npx",
+>> ".mcp.json" echo       "args": ["tsx", "src/mcp/server.ts"],
+>> ".mcp.json" echo       "env": { "HS_HOME": "%HSJSON%" }
+>> ".mcp.json" echo     }
+>> ".mcp.json" echo   }
+>> ".mcp.json" echo }
+echo Wrote .mcp.json for home folder %HOMEDIR%
 
-if defined RUNTESTS (
-  echo.
-  echo === Tests ===
-  call npm test
-)
+if not defined RUNTESTS goto startstep
+echo.
+echo === Tests ===
+call npm test
 
+:startstep
 echo.
 echo === 5/5  Starting OpenPlan ===
-set "HS_HOME=%CD%\%HOMEDIR%"
-start "OpenPlan server (close this window to stop)" cmd /k "cd /d "%~dp0" && set HS_HOME=%CD%\%HOMEDIR%&& npm run dev -- --port %PORT% --strictPort"
+start "OpenPlan server - close this window to stop" cmd /k call "%~dp0serve.bat" "%HOMEDIR%" %PORT%
 echo Waiting for the server...
 set /a tries=0
-:wait
+:waitloop
 set /a tries+=1
 timeout /t 1 /nobreak >nul
-powershell -NoProfile -Command "try{(Invoke-WebRequest -UseBasicParsing http://127.0.0.1:%PORT%/ -TimeoutSec 2).StatusCode}catch{exit 1}" >nul 2>nul
-if errorlevel 1 if !tries! lss 40 goto wait
+powershell -NoProfile -Command "try { $null = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:%PORT%/ -TimeoutSec 2; exit 0 } catch { exit 1 }"
+if not errorlevel 1 goto serverup
+if %tries% LSS 40 goto waitloop
+echo [!] The server did not answer. Look at the OpenPlan server window for the error.
+goto fail
+:serverup
 start "" "http://127.0.0.1:%PORT%"
 
 echo.
 echo ================================================================
-echo  OpenPlan is running:  http://127.0.0.1:%PORT%
-echo  Home folder:             %HOMEDIR%
+echo  OpenPlan is running at http://127.0.0.1:%PORT%
+echo  Home folder: %HOMEDIR%
 echo.
-echo  WITH Claude Code (it edits the app live):
-echo    1. Open a new terminal in this folder:  %CD%
-echo    2. Run:  claude      (sign in the first time)
-echo    3. Approve the "openplan" tools when asked.
-echo    4. Say: "Follow playbook/INTAKE.md and build my home from my sketches."
-echo       Watch the browser update as it works.
+echo  WITH Claude Code, which edits the app live:
+echo    1. Open a new terminal in this folder.
+echo    2. Run: claude   and sign in the first time.
+echo    3. Approve the openplan tools when asked.
+echo    4. Say: Follow playbook/INTAKE.md and build my home from my sketches.
 echo.
-echo  WITHOUT a local agent (any chat assistant, any device):
-echo    Click "Add with AI" in the app, copy the instructions into your
+echo  WITHOUT a local agent, using any chat assistant on any device:
+echo    Click Add with AI in the app, copy the instructions into your
 echo    assistant with your photos, then paste its reply back and Apply.
 echo ================================================================
-echo.
-pause
 exit /b 0
-
-:needNode
-set "NEEDNODE="
-where node >nul 2>nul
-if errorlevel 1 (set "NEEDNODE=1") else (
-  for /f %%v in ('node -p "process.versions.node.split('.')[0]"') do set "NODEMAJOR=%%v"
-  if !NODEMAJOR! lss 20 set "NEEDNODE=1"
-)
-if not defined NEEDNODE (
-  for /f %%v in ('node -v') do echo Node %%v found.
-  exit /b 0
-)
-echo Node.js 20 or newer is required. Installing with winget...
-where winget >nul 2>nul
-if errorlevel 1 goto :nodemanual
-winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
-set "PATH=%PATH%;%ProgramFiles%\nodejs"
-where node >nul 2>nul
-if errorlevel 1 goto :nodemanual
-for /f %%v in ('node -v') do echo Node %%v installed.
-exit /b 0
-:nodemanual
-echo [X] Could not install Node.js automatically.
-echo     Install the LTS version from https://nodejs.org , then run test.bat again.
-exit /b 1
 
 :fail
 echo.
 echo Setup stopped. Fix the problem above and run test.bat again.
-pause
 exit /b 1
