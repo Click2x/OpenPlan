@@ -18,6 +18,29 @@ pause
 exit /b
 
 :main
+if exist "package.json" goto haveproject
+echo.
+echo === 0/5  Downloading OpenPlan ===
+set "TARGET=%CD%\OpenPlan"
+if exist "%TARGET%\package.json" goto enterproject
+powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing https://github.com/Click2x/OpenPlan/archive/refs/heads/main.zip -OutFile $env:TEMP\openplan.zip; if (Test-Path $env:TEMP\openplan-x) { Remove-Item -Recurse -Force $env:TEMP\openplan-x }; Expand-Archive -Force $env:TEMP\openplan.zip $env:TEMP\openplan-x; Move-Item $env:TEMP\openplan-x\OpenPlan-main '%TARGET%'; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
+if errorlevel 1 goto dlfail
+:enterproject
+cd /d "%TARGET%"
+echo Project is in %CD%
+goto haveproject
+:dlfail
+echo [X] Could not download OpenPlan from github.com/Click2x/OpenPlan. Check your internet connection.
+goto fail
+:haveproject
+if exist "serve.bat" goto haveserve
+> "serve.bat" echo @echo off
+>> "serve.bat" echo cd /d "%%~dp0"
+>> "serve.bat" echo set "HS_HOME=%%CD%%\%%~1"
+>> "serve.bat" echo echo OpenPlan server. Home folder: %%HS_HOME%%
+>> "serve.bat" echo call npm run dev -- --port %%~2 --strictPort
+>> "serve.bat" echo echo The server stopped. Read the message above.
+:haveserve
 set "HOMEDIR="
 set "NOCLAUDE="
 set "RUNTESTS="
@@ -119,7 +142,7 @@ call npm test
 :startstep
 echo.
 echo === 5/5  Starting OpenPlan ===
-start "OpenPlan server - close this window to stop" cmd /k call "%~dp0serve.bat" "%HOMEDIR%" %PORT%
+start "OpenPlan server - close this window to stop" cmd /k call "%CD%\serve.bat" "%HOMEDIR%" %PORT%
 echo Waiting for the server...
 set /a tries=0
 :waitloop
