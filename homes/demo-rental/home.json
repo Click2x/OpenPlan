@@ -337,8 +337,7 @@
           "id": "e2",
           "length": {
             "v": 42.75,
-            "src": "derived",
-            "conf": 0.5
+            "src": "measured"
           },
           "turn": 90
         },
@@ -346,8 +345,7 @@
           "id": "e3",
           "length": {
             "v": 83.5,
-            "src": "user",
-            "conf": 0.5
+            "src": "measured"
           },
           "turn": 90
         },
@@ -355,8 +353,7 @@
           "id": "e4",
           "length": {
             "v": 58.5,
-            "src": "sketch-label",
-            "conf": 0.9
+            "src": "measured"
           },
           "turn": 90
         },
@@ -372,8 +369,7 @@
           "id": "e6",
           "length": {
             "v": 15.75,
-            "src": "sketch-label",
-            "conf": 0.9
+            "src": "measured"
           },
           "turn": -90
         }
