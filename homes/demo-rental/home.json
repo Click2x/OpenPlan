@@ -492,11 +492,7 @@
           "id": "ext",
           "edge": "e1",
           "kind": "door",
-          "offset": {
-            "v": 79.5,
-            "src": "derived",
-            "conf": 0.2
-          },
+          "offset": 83,
           "width": {
             "v": 36,
             "src": "derived",
@@ -504,7 +500,7 @@
           },
           "hinge": "end",
           "swing": "in",
-          "label": "exterior door (width and position assumed)"
+          "label": "entrance door (width assumed, tight to the east corner)"
         },
         {
           "id": "o1",
