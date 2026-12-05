@@ -453,36 +453,36 @@
         {
           "id": "e1",
           "length": {
-            "v": 119.5,
+            "v": 119,
             "src": "derived",
-            "conf": 0.5
+            "conf": 0.6
           },
           "turn": 90
         },
         {
           "id": "e2",
           "length": {
-            "v": 90,
+            "v": 163,
             "src": "derived",
-            "conf": 0.2
+            "conf": 0.6
           },
           "turn": 90
         },
         {
           "id": "e3",
           "length": {
-            "v": 119.5,
+            "v": 119,
             "src": "derived",
-            "conf": 0.5
+            "conf": 0.6
           },
           "turn": 90
         },
         {
           "id": "e4",
           "length": {
-            "v": 90,
+            "v": 163,
             "src": "derived",
-            "conf": 0.2
+            "conf": 0.6
           },
           "turn": 90
         }
@@ -510,11 +510,7 @@
           "id": "o1",
           "edge": "e2",
           "kind": "opening",
-          "offset": {
-            "v": 43.5,
-            "src": "derived",
-            "conf": 0.2
-          },
+          "offset": 116.5,
           "width": {
             "v": 46.5,
             "src": "sketch-label",
@@ -554,36 +550,36 @@
         {
           "id": "e1",
           "length": {
-            "v": 63,
-            "src": "photo",
-            "conf": 0.3
+            "v": 58.5,
+            "src": "derived",
+            "conf": 0.6
           },
           "turn": 90
         },
         {
           "id": "e2",
           "length": {
-            "v": 35.5,
-            "src": "photo",
-            "conf": 0.3
+            "v": 31,
+            "src": "derived",
+            "conf": 0.6
           },
           "turn": 90
         },
         {
           "id": "e3",
           "length": {
-            "v": 63,
-            "src": "photo",
-            "conf": 0.3
+            "v": 58.5,
+            "src": "derived",
+            "conf": 0.6
           },
           "turn": 90
         },
         {
           "id": "e4",
           "length": {
-            "v": 35.5,
-            "src": "photo",
-            "conf": 0.3
+            "v": 31,
+            "src": "derived",
+            "conf": 0.6
           },
           "turn": 90
         }
@@ -611,41 +607,41 @@
       "living": {
         "rot": 0,
         "mirror": false,
-        "tx": 126,
-        "ty": -375.5
+        "tx": 123.5,
+        "ty": -289
       },
       "kitchen": {
         "rot": 0,
         "mirror": false,
-        "tx": 8.5,
-        "ty": -419.5
+        "tx": 0,
+        "ty": -348.5
       },
       "jill": {
         "rot": 180,
         "mirror": false,
-        "tx": 237.5,
-        "ty": -169
+        "tx": 228.5,
+        "ty": -27.5
       },
       "bath": {
         "rot": 0,
         "mirror": false,
-        "tx": 76.5,
-        "ty": -308.2
+        "tx": 67.75,
+        "ty": -165.25
       },
       "junie": {
         "rot": 0,
         "mirror": false,
-        "tx": 9.5,
-        "ty": -238.5
+        "tx": 0,
+        "ty": -96.5
       },
       "hall": {
         "rot": 90,
         "mirror": false,
-        "tx": 127.5,
-        "ty": -322
+        "tx": 119,
+        "ty": -181
       }
     },
-    "confirmed": false
+    "confirmed": true
   },
   "items": [
     {
@@ -770,7 +766,7 @@
       "id": "p_desk",
       "item": "ldesk_r",
       "room": "jill",
-      "x": 63.5,
+      "x": 62.5,
       "y": -27,
       "rot": 0,
       "flip": false
