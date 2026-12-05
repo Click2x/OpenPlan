@@ -1,5 +1,5 @@
 import { state, act, refresh, toast } from './state';
-import { fmtLen, polyToWorld, vecToWorld, toWorld, footprint, obstaclePoly, itemOf, itemBBox, tfVecInv, rotV, v, bbox, centroid, pointInPoly, type V, type Placement } from '../core';
+import { closetWallQuads, fmtLen, polyToWorld, vecToWorld, toWorld, footprint, obstaclePoly, itemOf, itemBBox, tfVecInv, rotV, v, bbox, centroid, pointInPoly, type V, type Placement } from '../core';
 
 const svg = document.getElementById('plan') as unknown as SVGSVGElement;
 const stage = document.getElementById('stage')!;
@@ -51,8 +51,8 @@ export function render() {
     const c = centroid(poly);
     out.push(`<text x="${c.x}" y="${-c.y}" text-anchor="middle" font-size="9" font-weight="600" fill="#b5ae9b">${esc(rg.room.name)}${st?.status === 'blocked' ? ' ⚠ does not close' : ''}</text>`);
   }
-  // closets sit inside the house outline: their walls straddle the shared edge so the wall stays visible
-  for (const rg of hg.rooms) if (rg.room.kind === 'closet') out.push(`<path d="${path(polyToWorld(hg, rg.room.id, rg.poly))}" fill="none" stroke="#3a372f" stroke-width="${rg.thickness}" stroke-linejoin="miter" pointer-events="none"/>`);
+  // closets sit inside the house outline: draw their walls on top of the floors
+  for (const q of closetWallQuads(hg)) out.push(`<path d="${path(q)}" fill="#3a372f" pointer-events="none"/>`);
   if (state.arrange) for (const rg of hg.rooms) {
     const sel = rg.room.id === state.selRoom, poly = polyToWorld(hg, rg.room.id, rg.poly);
     out.push(`<path d="${path(poly)}" fill="${sel ? 'rgba(61,143,122,.14)' : 'none'}" stroke="${sel ? '#3d8f7a' : '#9a9484'}" stroke-width="${sel ? 2.4 : 1}" stroke-dasharray="${sel ? '0' : '4 3'}" pointer-events="none"/>`);

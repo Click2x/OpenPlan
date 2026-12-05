@@ -500,7 +500,7 @@
           },
           "hinge": "end",
           "swing": "in",
-          "label": "entrance door (width assumed, tight to the east corner)"
+          "label": "exterior door (width assumed)"
         },
         {
           "id": "o1",
@@ -534,6 +534,14 @@
             "conf": 0.9
           },
           "label": "kitchen window (position assumed)"
+        },
+        {
+          "id": "to_hall",
+          "edge": "e3",
+          "kind": "opening",
+          "offset": 0,
+          "width": 31,
+          "label": "open to hall"
         }
       ],
       "obstacles": []
@@ -580,7 +588,16 @@
           "turn": 90
         }
       ],
-      "openings": [],
+      "openings": [
+        {
+          "id": "to_kitchen",
+          "edge": "e4",
+          "kind": "opening",
+          "offset": 0,
+          "width": 31,
+          "label": "open to kitchen"
+        }
+      ],
       "obstacles": []
     },
     {
@@ -744,6 +761,17 @@
       "b": {
         "room": "closet_living",
         "opening": "door"
+      }
+    },
+    {
+      "id": "l_hall_kitchen",
+      "a": {
+        "room": "hall",
+        "opening": "to_kitchen"
+      },
+      "b": {
+        "room": "kitchen",
+        "opening": "to_hall"
       }
     }
   ],

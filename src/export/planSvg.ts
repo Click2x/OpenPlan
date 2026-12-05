@@ -1,5 +1,5 @@
 import type { Home } from '../core';
-import { fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, obstaclePoly, bbox, centroid, v, type V } from '../core';
+import { closetWallQuads, fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, obstaclePoly, bbox, centroid, v, type V } from '../core';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 export const ftin = (inches: number) => { const t = Math.round(inches); const f = Math.floor(t / 12); const i = t - f * 12; return i ? `${f}′ ${i}″` : `${f}′`; };
@@ -27,7 +27,7 @@ export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
     out.push(`<path d="${path(w)}" fill="#fbf9f3"/>`);
     if (o.roomLabels !== false) out.push(`<text x="${c.x}" y="${-c.y - 1}" text-anchor="middle" font-size="9" font-weight="600" fill="#3a372f">${esc(rg.room.name)}</text><text x="${c.x}" y="${-c.y + 9}" text-anchor="middle" font-size="7" fill="#7a7568">${L(bb.x1 - bb.x0)} × ${L(bb.y1 - bb.y0)}${rg.poly.length > 4 ? ' (irregular)' : ''}</text>`);
   }
-  for (const rg of rooms) if (rg.room.kind === 'closet') out.push(`<path d="${path(polyToWorld(hg, rg.room.id, rg.poly))}" fill="none" stroke="#2b2924" stroke-width="${rg.thickness}"/>`);
+  for (const q of closetWallQuads(hg)) out.push(`<path d="${path(q)}" fill="#2b2924"/>`);
   for (const op of hg.openings.filter(x => rooms.some(r => r.room.id === x.room))) {
     const rg = hg.byId.get(op.room)!, a = toWorld(hg, op.room, op.a), c = toWorld(hg, op.room, op.b), n = vecToWorld(hg, op.room, op.nOut), t = rg.thickness;
     const A = v(a.x + n.x * t / 2, a.y + n.y * t / 2), B = v(c.x + n.x * t / 2, c.y + n.y * t / 2);

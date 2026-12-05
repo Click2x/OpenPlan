@@ -14,3 +14,4 @@ export * from './calibrate';
 export * from './presets';
 export * from './verbDocs';
 export * from './agentPrompt';
+export * from './closetWalls';
