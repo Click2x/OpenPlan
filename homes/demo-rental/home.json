@@ -35,9 +35,8 @@
         {
           "id": "e4",
           "length": {
-            "v": 166.5,
-            "src": "sketch-label",
-            "conf": 0.9
+            "v": 167,
+            "src": "measured"
           },
           "turn": 90
         },
