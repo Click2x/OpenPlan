@@ -13,7 +13,8 @@ npm test                         # 64 tests: geometry, assembly solver, fit chec
 ## How it fits together
 - `homes/<name>/home.json` is the only source of truth. Measurements carry a source and a confidence. Coordinates are derived, never stored.
 - `src/core` (pure TypeScript, no I/O) holds the schema, geometry, validation, fit engine and assembly solver. The CLI, MCP server and browser all import it.
-- Agent API = verbs with reports. `hs <verb> '<json>'`, or `npm run mcp` for MCP over stdio. Same verbs the UI uses.
+- Agent API = two registries. **Verbs** (`src/core/verbs.ts`, pure) are the only way `home.json` changes. **Tools** (`src/node/tools.ts`: `show`, `read_home`, `undo`, `render_view`, `export`) do files and rendering. The CLI (`hs <name> '<json>'`), MCP (`npm run mcp`) and the web app (`/api/verb`, `/api/tool`) serve both. `hs schema` writes the JSON Schema for the home and for every verb's and tool's arguments.
+- Layers: `src/core` (zod only) → `src/render` (three + core) and `src/export` (core) → `src/node` (files, headless browser) → `src/cli`, `src/mcp`, `src/web` (this UI). `tests/boundaries.test.ts` enforces it.
 - The web app edits through those verbs, saves through a localhost API (127.0.0.1, per-session token, same-origin), and live-reloads when the agent changes the file.
 - `.history/` keeps the last 50 versions, so `hs undo` and Ctrl+Z work.
 - `playbook/INTAKE.md` is the process your agent follows.
@@ -39,7 +40,7 @@ npm test                         # 64 tests: geometry, assembly solver, fit chec
 - Scale calibration for captures with no real units (video/photogrammetry): `calibrate_scale` cross-checks 2+ reference lengths and says which to re-measure or re-film. The reconstruction step itself is NOT built.
 - `hs schema` writes `schema/home.schema.json` (JSON Schema of `home.json`) for other tools and agents.
 - UI keys: `?` list, `D` duplicate, `S` find a spot, `M` units, `R`/`F` rotate/flip.
-- `hs render plan|3d` screenshots a view so the agent can check its own work.
+- `render_view` draws PNGs so the agent can check its own work: presets `orbit`, `top`, `plan`, or `eye` with `x`, `y`, `yaw` (degrees, 0 = north). Pass `views: [...]` to batch. It uses a small snapshot page in headless Chromium (Playwright's browser, or your installed Chrome / Edge); no dev server. Over MCP the images come back attached. `hs render plan|3d|top` is a shorthand.
 
 ## Known limits (MVP)
 - Sketch and photo reading is the agent's job (via verbs). The app does no image processing.

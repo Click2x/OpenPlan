@@ -15,3 +15,4 @@ export * from './presets';
 export * from './verbDocs';
 export * from './agentPrompt';
 export * from './closetWalls';
+export * from './verbArgs';

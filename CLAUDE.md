@@ -9,3 +9,4 @@ This project turns sketches, photos and measurements into a checked floor plan. 
 - Agent proposes, code disposes: after every change read the returned report (problems, questions) and fix or ask.
 - Ask the user the orientation question (which side is the exterior door, which way a bump-out faces) instead of guessing. One question at a time.
 - `hs show` summarises the home; `hs undo` reverts the last change.
+- To look at your work, call `render_view` (`{"preset":"orbit"}`, `"top"`, `"plan"`, or `"eye"` with x, y, yaw) and read the images it returns. `export` makes sheets, drawings and models (`{"id":"list"}` lists them).

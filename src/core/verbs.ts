@@ -9,6 +9,7 @@ import { calibrateScale } from './calibrate';
 import { suggestPlacements } from './suggest';
 import { solveAssembly, applyCandidate, AssemblyResult } from './assemble';
 import { normalizeLengths, parseLength } from './units';
+import { checkVerbArgs } from './verbArgs';
 import { v, rotV, dirDeg, sub, round, frameMap, ID, centroid } from './geom';
 
 export interface VerbResult { ok: boolean; message: string; home: Home; data?: unknown; summary?: Summary }
@@ -115,6 +116,7 @@ export function applyVerb(input: Home, verb: string, a: A = {}): VerbResult {
   a = verb === 'patch' ? patchArgs(a) : normalizeLengths(a);
   let message = 'ok', data: unknown;
   try {
+    a = checkVerbArgs(verb, a);
     switch (verb) {
       case 'add_room': {
         if (h.rooms.some(r => r.id === a.id)) throw new Error(`room ${a.id} exists`);

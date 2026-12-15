@@ -203,7 +203,7 @@ Move scene building to `src/render/` (see section 12). Then:
 
 Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at the end of each.
 
-### Phase 0: seams (about 2 days)
+### Phase 0: seams (about 2 days) — DONE
 - Extract `src/render/` (scene from `Part3[]` + asset resolver) out of `web/view3d.ts`; `view3d.ts` keeps controls, walk and collision. Viewer bundle imports `render`, not `web/state`.
 - Add `src/node/tools.ts`; register tools in the CLI and MCP; move `render` and `export` into it. Snapshot bundle and `node/snapshot.ts`.
 - Typed zod arg schemas for new verbs, used as MCP `inputSchema` and emitted by `hs schema`.
@@ -268,6 +268,6 @@ Enforced by an import-boundary test. Asset references are ids everywhere, never 
 ## 14. Open questions for Bryant
 
 1. ~~Default look~~ — **Decided (Bryant): true-size volume plus photo cutout.**
-2. Should the comparison sheet be shareable outside the household? That changes the image-rights posture (hotlinked or omitted images).
+2. ~~Sharing~~ — **Decided (Bryant): household only.** Product images may appear in comparison sheets; default exports stay image-free.
 3. Target hardware for the live view: is an integrated-GPU laptop the floor, or can AO and soft shadows be assumed?
 4. For the future app, is server-side rendering in scope? It decides how much effort goes into `src/node/snapshot.ts` versus the in-browser Snapshot button.

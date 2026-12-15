@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 // hs: the agent-facing CLI. Everything the web app can do goes through the same verbs.
-import { VERBS, validateHome, computeFit, summarize, agentPrompt, parseCommands, applyBatch } from '../core';
+import { VERBS, READONLY, summarize, agentPrompt, parseCommands } from '../core';
 import { resolveDir, loadHome, runVerb, undo } from './store';
 
 const argv = process.argv.slice(2);
@@ -9,6 +9,10 @@ const hi = argv.indexOf('--home'); if (hi >= 0) { dir = argv[hi + 1]; argv.splic
 const [cmd, ...rest] = argv;
 const home = resolveDir(dir);
 const out = (x: unknown) => console.log(JSON.stringify(x, null, 2));
+async function tool(name: string, args: unknown) {
+  const { runTool } = await import('../node/tools'); const r = await runTool(home, name, args);
+  out({ ok: r.ok, message: r.message, ...(r.data !== undefined && { data: r.data }), ...(r.files && { files: r.files }) }); process.exit(r.ok ? 0 : 1);
+}
 
 const HELP = `hs [--home DIR] <command>
   show                     summary: rooms, status, problems, top questions
@@ -16,9 +20,10 @@ const HELP = `hs [--home DIR] <command>
   prompt                   print instructions to paste into ANY chat assistant; its reply is a command list
   batch <file|->           apply a command list ({"commands":[{verb,args}]}, or a pasted reply) in order
   undo                     restore the previous home.json
-  render <plan|3d> [out.png]  screenshot a view so you can look at your own work
+  render_view '<json>'     PNG of a view: {"preset":"orbit|top|eye|plan", x,y,yaw for eye, "views":[..] to batch}
+  render <plan|3d|top> [out.png]  shorthand for render_view
   export list              every export format and what it is for
-  schema [out]             write the JSON Schema for home.json (default schema/home.schema.json)
+  schema [out]             JSON Schema for home.json (default schema/home.schema.json) + api.schema.json (verb and tool args)
   export <id> [out] [--pdf|--png] [--furniture] [--address "..."] [--title "..."] [--by "..."] [--no-dims] [--scale 48]
                            sheets, drawings, 3D models, CSVs, JSON. Sanitised unless you ask: no photos,
                            notes or address, and no furniture without --furniture
@@ -41,27 +46,26 @@ async function main() {
     out({ ok: !failed, applied, total: commands.length, ...(failed && { failed }), messages, questions }); if (failed) process.exit(1); return;
   }
   if (cmd === 'undo') return out({ ok: undo(home) });
-  if (cmd === 'render') {
-    const { renderView } = await import('./render');
-    const file = await renderView(home, (rest[0] as 'plan' | '3d') ?? 'plan', rest[1] ?? `snapshots/${rest[0] ?? 'plan'}.png`);
-    out({ ok: true, file }); process.exit(0);
+  if (cmd === 'render') { // alias: hs render <plan|3d|top|orbit> [out.png]
+    const preset = ({ '3d': 'orbit' } as Record<string, string>)[rest[0]] ?? rest[0] ?? 'plan';
+    return tool('render_view', { preset, ...(rest[1] && { out: rest[1] }) });
   }
   if (cmd === 'schema') {
-    const { z } = await import('zod'); const { Home } = await import('../core/schema'); const fs = await import('node:fs');
-    const f = rest[0] ?? 'schema/home.schema.json'; fs.mkdirSync((await import('node:path')).dirname(f), { recursive: true });
-    fs.writeFileSync(f, JSON.stringify(z.toJSONSchema(Home as never, { unrepresentable: 'any' }), null, 2)); return out({ ok: true, file: f });
+    const { z } = await import('zod'); const { Home } = await import('../core/schema'); const { VERB_INPUT_ARGS: VERB_ARGS } = await import('../core/verbArgs'); const { TOOLS } = await import('../node/tools');
+    const fs = await import('node:fs'); const path = await import('node:path');
+    const f = rest[0] ?? 'schema/home.schema.json'; fs.mkdirSync(path.dirname(f), { recursive: true });
+    const js = (s: unknown) => z.toJSONSchema(s as never, { unrepresentable: 'any', io: 'input' });
+    fs.writeFileSync(f, JSON.stringify(js(Home), null, 2));
+    const api = path.join(path.dirname(f), 'api.schema.json');
+    fs.writeFileSync(api, JSON.stringify({ verbs: Object.fromEntries(VERBS.map(v => [v, VERB_ARGS[v] ? js(VERB_ARGS[v]) : { type: 'object', additionalProperties: true }])), readonly: [...READONLY], tools: Object.fromEntries(TOOLS.map(t => [t.name, { description: t.description, readOnly: !!t.readOnly, args: js(t.args) }])) }, null, 2));
+    return out({ ok: true, files: [f, api] });
   }
-  if (cmd === 'export') {
-    const { EXPORTERS } = await import('../export');
-    if (!rest[0] || rest[0] === 'list') return out(EXPORTERS.map(e => ({ id: e.id, label: e.label, file: e.ext + (e.post ? ` (+ --${e.post})` : ''), for: e.uses, about: e.description })));
+  if (cmd === 'export') { // hs export <id|list> [out] [--pdf|--png] [--furniture] [--address ..] [--title ..] [--by ..] [--no-dims] [--scale 48]
     const valued = ['--address', '--title', '--by', '--scale'], flags: Record<string, string | true> = {}, pos: string[] = [];
     for (let i = 1; i < rest.length; i++) { if (valued.includes(rest[i])) flags[rest[i]] = rest[++i]; else if (rest[i].startsWith('--')) flags[rest[i]] = true; else pos.push(rest[i]); }
-    const post = flags['--pdf'] ? 'pdf' : flags['--png'] ? 'png' : undefined;
-    const opts = { furniture: !!flags['--furniture'], address: flags['--address'] as string | undefined, title: flags['--title'] as string | undefined, preparedBy: flags['--by'] as string | undefined, dims: !flags['--no-dims'], scale: flags['--scale'] ? Number(flags['--scale']) : undefined };
-    const { exportFiles } = await import('./exportFiles');
-    const files = await exportFiles(home, rest[0], pos[0], opts, post);
-    out({ ok: true, files, includes: { furniture: opts.furniture || ['mover-sheet', 'csv-inventory', 'home-json'].includes(rest[0]), address: !!opts.address, photos: false, notes: rest[0] === 'home-json' } }); process.exit(0);
+    return tool('export', { id: rest[0] ?? 'list', out: pos[0], post: flags['--pdf'] ? 'pdf' : flags['--png'] ? 'png' : undefined, furniture: !!flags['--furniture'], address: flags['--address'], title: flags['--title'], preparedBy: flags['--by'], dims: !flags['--no-dims'], scale: flags['--scale'] ? Number(flags['--scale']) : undefined });
   }
+  { const { getTool } = await import('../node/tools'); if (getTool(cmd)) return tool(cmd, rest[0] ? JSON.parse(rest[0]) : {}); }
   if (!(VERBS as readonly string[]).includes(cmd)) { console.error(`unknown command "${cmd}"\n${HELP}`); process.exit(2); }
   let args = {};
   if (rest[0]) { try { args = JSON.parse(rest[0].startsWith('@') ? (await import('node:fs')).readFileSync(rest[0].slice(1), 'utf8') : rest[0]); } catch { console.error('args must be a JSON object'); process.exit(2); } }
@@ -70,4 +74,3 @@ async function main() {
   if (!r.ok) process.exit(1);
 }
 main();
-void validateHome; void computeFit; void applyBatch;

@@ -9,3 +9,4 @@ homes/watson/
 *.tgz
 .mcp.json
 exports/
+public/snapshot.iife.js

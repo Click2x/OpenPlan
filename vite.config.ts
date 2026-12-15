@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { randomBytes } from 'node:crypto';
 import { watch } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { resolveDir, loadHome, runVerb, undo, homePath } from './src/cli/store';
+import { resolveDir, loadHome, runVerb, undo, homePath } from './src/node/store';
 
 // Local API: the browser edits through the same verbs as the CLI. Bound to 127.0.0.1, token + same-origin required to write.
 function homeApi(): Plugin {
@@ -32,6 +32,7 @@ function homeApi(): Plugin {
             const origin = req.headers.origin;
             if (req.headers['x-hs-token'] !== token || (origin && new URL(origin).host !== req.headers.host)) return json(res, 403, { ok: false, message: 'forbidden' });
             if (url === '/verb') { const b = await body(req); const r = runVerb(dir, String(b.verb), b.args ?? {}); return json(res, r.ok ? 200 : 400, { ok: r.ok, message: r.message, data: r.data, summary: r.summary }); }
+            if (url === '/tool') { const b = await body(req); const { runTool } = await server.ssrLoadModule('/src/node/tools.ts'); const r = await runTool(dir, String(b.tool), b.args ?? {}); return json(res, r.ok ? 200 : 400, r); }
             if (url === '/undo') { const ok = undo(dir); return json(res, 200, { ok, home: loadHome(dir) }); }
           }
           json(res, 404, { ok: false, message: 'not found' });

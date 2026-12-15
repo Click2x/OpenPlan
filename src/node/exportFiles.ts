@@ -1,8 +1,8 @@
-import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadHome } from './store';
 import { runExport, getExporter, type ExportOptions } from '../export';
+import { launchChromium } from './browser';
 
 /** Run an exporter and write the files. `post` turns a page/drawing into PDF or PNG with local headless Chromium. Nothing is uploaded. */
 export async function exportFiles(homeDir: string, id: string, out: string | undefined, opts: ExportOptions, post?: 'pdf' | 'png'): Promise<string[]> {
@@ -18,8 +18,7 @@ export async function exportFiles(homeDir: string, id: string, out: string | und
     if (!/html|svg/.test(first.mime)) throw new Error(`${id} cannot be turned into a ${post}`);
     const html = first.mime.includes('svg') ? `<!doctype html><html><body style="margin:0;background:#fff">${first.data}</body></html>` : String(first.data);
     const file = target(first.name.replace(/\.\w+$/, '.' + post));
-    const { chromium } = createRequire(import.meta.url)('playwright');
-    const browser = await chromium.launch({ args: ['--no-sandbox'] });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } }); await page.setContent(html);
       if (post === 'pdf') await page.pdf({ path: file, format: 'Letter', printBackground: true, preferCSSPageSize: true, landscape: first.mime.includes('svg') });
