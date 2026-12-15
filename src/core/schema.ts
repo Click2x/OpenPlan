@@ -119,6 +119,14 @@ export const Placement = z.object({
   variant: z.string().optional(),
 });
 
+export const Layout = z.object({ id: z.string(), name: z.string(), note: z.string().optional(), placements: z.array(Placement) });
+export const View = z.object({
+  id: z.string(), name: z.string(),
+  preset: z.string(), // orbit | top | eye | doorway:<room>[/<opening>] | corner:<room> | top:<room> | iso:<room> | elevation:<room>/<edge>
+  room: z.string().optional(), target: z.string().optional(), layout: z.string().optional(),
+  eye: z.number().positive().optional(), fov: z.number().positive().optional(),
+  x: z.number().optional(), y: z.number().optional(), yaw: z.number().optional(), pitch: z.number().optional(),
+});
 export const Annotation = z.object({
   id: z.string(),
   kind: z.enum(['circle', 'note']),
@@ -150,6 +158,9 @@ export const Home = z.object({
   placements: z.array(Placement).default([]),
   annotations: z.array(Annotation).default([]),
   assets: z.array(Asset).default([]), // images stored in the home folder's assets/ (by content hash)
+  layouts: z.array(Layout).default([]), // saved furniture arrangements; `placements` is the one being edited
+  activeLayout: z.string().optional(), // id of the layout `placements` belongs to
+  views: z.array(View).default([]), // named cameras
 });
 
 export type Home = z.infer<typeof Home>;
@@ -164,6 +175,8 @@ export type Link = z.infer<typeof Link>;
 export type Part = z.infer<typeof Part>;
 export type Product = z.infer<typeof Product>;
 export type Asset = z.infer<typeof Asset>;
+export type Layout = z.infer<typeof Layout>;
+export type View = z.infer<typeof View>;
 
 export const parseHome = (j: unknown): Home => Home.parse(j);
 

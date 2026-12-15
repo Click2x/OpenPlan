@@ -1,14 +1,15 @@
 import { mkdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadHome } from './store';
+import type { Home } from '../core';
 import { runExport, getExporter, type ExportOptions } from '../export';
 import { launchChromium } from './browser';
 
 /** Run an exporter and write the files. `post` turns a page/drawing into PDF or PNG with local headless Chromium. Nothing is uploaded. */
-export async function exportFiles(homeDir: string, id: string, out: string | undefined, opts: ExportOptions, post?: 'pdf' | 'png'): Promise<string[]> {
+export async function exportFiles(homeDir: string, id: string, out: string | undefined, opts: ExportOptions, post?: 'pdf' | 'png', home: Home = loadHome(homeDir)): Promise<string[]> {
   const ex = getExporter(id); if (!ex) throw new Error(`unknown export "${id}". Run: hs export list`);
   if (id === 'viewer-html') opts = { ...opts, viewerBundle: await viewerBundle() };
-  const files = runExport(loadHome(homeDir), id, opts), written: string[] = [];
+  const files = runExport(home, id, opts), written: string[] = [];
   // `out` is a directory if it ends in / or already is one, or if there are several files; otherwise it is the file path.
   const outIsDir = !!out && (out.endsWith('/') || files.length > 1 || (existsSync(out) && statSync(out).isDirectory()));
   const dir = out ? (outIsDir ? resolve(out) : dirname(resolve(out))) : resolve('exports');

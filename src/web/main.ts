@@ -29,12 +29,32 @@ async function load() {
 function draw() {
   $('#homename').textContent = state.home.name;
   if (state.view === 'plan') plan.render(); else view3d.update();
-  renderPanel();
+  renderPanel(); renderLayouts();
   const errs = state.val.issues.filter(i => i.severity === 'bad').length + state.fit.issues.filter(i => RED(i.code)).length;
   const warns = state.fit.issues.filter(i => i.severity === 'warn').length;
   $('#status').innerHTML = `<span class="chip ${errs ? 'bad' : 'ok'}">${errs} problem${errs === 1 ? '' : 's'}</span> <span class="chip ${warns ? 'warn' : 'ok'}">${warns} warning${warns === 1 ? '' : 's'}</span>`;
 }
-const RED = (c: string) => c === 'out-of-room' || c === 'overlap' || c === 'obstacle-hard';
+const RED = (c: string) => c === 'out-of-room' || c === 'overlap' || c === 'obstacle-hard' || c === 'above-ceiling';
+// ---------- layouts: saved furniture arrangements ----------
+const esc1 = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+function renderLayouts() {
+  const sel = $('#layouts') as HTMLSelectElement, h = state.home, cur = h.layouts.find(l => l.id === h.activeLayout);
+  const dirty = !!cur && JSON.stringify(cur.placements) !== JSON.stringify(h.placements);
+  sel.innerHTML = (cur ? '' : `<option value="" selected>Layout: unsaved</option>`)
+    + h.layouts.map(l => `<option value="${esc1(l.id)}"${l.id === h.activeLayout ? ' selected' : ''}>Layout: ${esc1(l.name)}${l.id === h.activeLayout && dirty ? ' (changed)' : ''}</option>`).join('')
+    + (cur && dirty ? `<option value="__update">Save changes to “${esc1(cur.name)}”</option>` : '')
+    + `<option value="__new">Save as new layout…</option>`;
+}
+($('#layouts') as HTMLSelectElement).addEventListener('change', e => {
+  const sel = e.target as HTMLSelectElement, v = sel.value;
+  if (v === '__new') {
+    const name = prompt('Name this layout (e.g. "Daybed + toy cabinet")'); if (!name) { renderLayouts(); return; }
+    let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'layout'; while (state.home.layouts.some(l => l.id === id)) id += '_2';
+    act('save_layout', { id, name }); toast(`Saved layout “${name}”`);
+  } else if (v === '__update') act('save_layout', { id: state.home.activeLayout! });
+  else if (v) { const r = act('use_layout', { id: v }); if (r.ok) toast(r.message); }
+  draw();
+});
 listeners.push(mode => { if (mode === 'lite') { renderPanel(); return; } draw(); });
 
 // ---------- header ----------

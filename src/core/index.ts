@@ -16,3 +16,5 @@ export * from './verbDocs';
 export * from './agentPrompt';
 export * from './closetWalls';
 export * from './verbArgs';
+export * from './views';
+export * from './layouts';

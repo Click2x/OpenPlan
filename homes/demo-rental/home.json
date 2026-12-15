@@ -951,6 +951,197 @@
         "src": "listing",
         "conf": 0.9
       }
+    },
+    {
+      "id": "dino",
+      "name": "Dinosaur daybed",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 43,
+          "d": 2.5,
+          "name": "headboard",
+          "h": 37.5,
+          "color": "#4f8f6a",
+          "source": {
+            "src": "photo",
+            "note": "about 2.5 in, judged by the owner from the listing picture"
+          }
+        },
+        {
+          "x": 0,
+          "y": 2.5,
+          "w": 43,
+          "d": 77.5,
+          "name": "frame",
+          "h": 20.5,
+          "color": "#6fae9b",
+          "source": {
+            "src": "derived",
+            "note": "80 overall - 2.5 headboard"
+          }
+        }
+      ],
+      "height": 37.5,
+      "source": {
+        "src": "photo",
+        "conf": 0.5,
+        "note": "Dinosaur twin daybed"
+      },
+      "product": {
+        "retailer": "Amazon",
+        "title": "Dinosaur twin daybed",
+        "dims": [
+          {
+            "label": "overall length",
+            "v": 80,
+            "src": "listing",
+            "quote": "80\"L"
+          },
+          {
+            "label": "overall width",
+            "v": 43,
+            "src": "listing",
+            "quote": "43\"W"
+          },
+          {
+            "label": "headboard height",
+            "v": 37.5,
+            "src": "listing-image",
+            "quote": "37.5\""
+          },
+          {
+            "label": "side height",
+            "v": 20.5,
+            "src": "listing-image",
+            "quote": "20.5\""
+          }
+        ],
+        "images": []
+      }
+    },
+    {
+      "id": "vontint_cab",
+      "name": "Toy cabinet 50.6 in",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 50.6,
+          "d": 13.4,
+          "name": "cabinet",
+          "h": 41.3,
+          "color": "#3f5f8f",
+          "source": {
+            "src": "listing-image"
+          }
+        }
+      ],
+      "height": 41.3,
+      "source": {
+        "src": "listing-image",
+        "conf": 0.7,
+        "note": "VontinT 50.6\"W Montessori Toy Storage with Toy Bins & Drawers, Blue"
+      },
+      "product": {
+        "retailer": "Amazon",
+        "title": "VontinT 50.6\"W Montessori Toy Storage with Toy Bins & Drawers, Blue",
+        "dims": [
+          {
+            "label": "overall width",
+            "v": 50.6,
+            "src": "listing-image",
+            "quote": "50.6\""
+          },
+          {
+            "label": "overall depth",
+            "v": 13.4,
+            "src": "listing-image",
+            "quote": "13.4\""
+          },
+          {
+            "label": "overall height",
+            "v": 41.3,
+            "src": "listing-image",
+            "quote": "41.3\""
+          },
+          {
+            "label": "stuffed animal bay width",
+            "v": 16.5,
+            "src": "listing-image",
+            "quote": "16.5\""
+          },
+          {
+            "label": "bin shelf width",
+            "v": 32.9,
+            "src": "listing-image",
+            "quote": "32.9\""
+          }
+        ],
+        "images": []
+      }
+    },
+    {
+      "id": "vontint_shelf",
+      "name": "Bookshelf + toy boxes 74.3 in",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 74.3,
+          "d": 13.4,
+          "name": "bookshelf",
+          "h": 40.5,
+          "color": "#3f5f8f",
+          "source": {
+            "src": "listing-image"
+          }
+        }
+      ],
+      "height": 40.5,
+      "source": {
+        "src": "listing-image",
+        "conf": 0.7,
+        "note": "74.3\"W Bookshelf with Storage, Toy Boxes and Stuffed Animal Zoo, Blue"
+      },
+      "product": {
+        "retailer": "Amazon",
+        "title": "74.3\"W Bookshelf with Storage, Toy Boxes and Stuffed Animal Zoo, Blue",
+        "dims": [
+          {
+            "label": "overall width",
+            "v": 74.3,
+            "src": "listing-image",
+            "quote": "74.3\""
+          },
+          {
+            "label": "overall depth",
+            "v": 13.4,
+            "src": "listing-image",
+            "quote": "13.4\""
+          },
+          {
+            "label": "overall height",
+            "v": 40.5,
+            "src": "listing-image",
+            "quote": "40.5\""
+          },
+          {
+            "label": "toy box",
+            "v": 24,
+            "src": "listing-image",
+            "quote": "24\" x 12.6\" x 15\" (rolls out)"
+          },
+          {
+            "label": "drawing board",
+            "v": 23.6,
+            "src": "listing-image",
+            "quote": "23.6\" x 15.7\""
+          }
+        ],
+        "images": []
+      }
     }
   ],
   "placements": [
@@ -982,5 +1173,123 @@
       "flip": false
     }
   ],
-  "annotations": []
+  "annotations": [],
+  "assets": [],
+  "layouts": [
+    {
+      "id": "loft",
+      "name": "Loft bed",
+      "note": "current arrangement",
+      "placements": [
+        {
+          "id": "p_desk",
+          "item": "ldesk_r",
+          "room": "jill",
+          "x": 62.5,
+          "y": -27,
+          "rot": 0,
+          "flip": false
+        },
+        {
+          "id": "p_loft",
+          "item": "loft",
+          "room": "junie",
+          "x": 42.3,
+          "y": 39.3,
+          "rot": 0,
+          "flip": false
+        },
+        {
+          "id": "p_shelf",
+          "item": "toyshelf_r",
+          "room": "junie",
+          "x": 8,
+          "y": 35.5,
+          "rot": 0,
+          "flip": false
+        }
+      ]
+    },
+    {
+      "id": "dino_cabinet",
+      "name": "Daybed + 50.6\" toy cabinet",
+      "note": "daybed on the east wall, cabinet on the north wall past the heater",
+      "placements": [
+        {
+          "id": "p_desk",
+          "item": "ldesk_r",
+          "room": "jill",
+          "x": 62.5,
+          "y": -27,
+          "rot": 0,
+          "flip": false
+        },
+        {
+          "id": "p_dino",
+          "item": "dino",
+          "room": "junie",
+          "x": 119,
+          "y": 96.5,
+          "rot": 180,
+          "flip": false
+        },
+        {
+          "id": "p_toys",
+          "item": "vontint_cab",
+          "room": "junie",
+          "x": 6,
+          "y": 83.1,
+          "rot": 0,
+          "flip": false
+        }
+      ]
+    },
+    {
+      "id": "dino_bookshelf",
+      "name": "Daybed + 74.3\" bookshelf",
+      "note": "bookshelf on the west wall in front of the heater; north wall is 4.3 in too short for it",
+      "placements": [
+        {
+          "id": "p_desk",
+          "item": "ldesk_r",
+          "room": "jill",
+          "x": 62.5,
+          "y": -27,
+          "rot": 0,
+          "flip": false
+        },
+        {
+          "id": "p_dino",
+          "item": "dino",
+          "room": "junie",
+          "x": 119,
+          "y": 96.5,
+          "rot": 180,
+          "flip": false
+        },
+        {
+          "id": "p_toys",
+          "item": "vontint_shelf",
+          "room": "junie",
+          "x": 19.4,
+          "y": 22.2,
+          "rot": 90,
+          "flip": false
+        }
+      ]
+    }
+  ],
+  "activeLayout": "loft",
+  "views": [
+    {
+      "id": "junie_door",
+      "name": "Junie from the hall door",
+      "preset": "doorway:junie"
+    },
+    {
+      "id": "junie_top",
+      "name": "Junie from above",
+      "preset": "top:junie"
+    }
+  ]
 }

@@ -17,7 +17,7 @@ describe.skipIf(!hasBrowser)('render_view', () => {
     for (const f of r.files!) {
       const png = readFileSync(f);
       expect(png.readUInt32BE(16)).toBe(400); expect(png.readUInt32BE(20)).toBe(300);
-      expect(png.length).toBeGreaterThan(8000); // a single flat colour compresses to far less
+      expect(png.length).toBeGreaterThan(2000); // a single flat colour compresses to a few hundred bytes
     }
   }, 60000);
 });

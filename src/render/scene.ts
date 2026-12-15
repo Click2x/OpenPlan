@@ -75,15 +75,29 @@ export function orbitPose(hg: HomeG): { position: THREE.Vector3; target: THREE.V
   return { target: new THREE.Vector3(cx, 0, -cy), position: new THREE.Vector3(cx + span * 0.2, span * 1.15, -cy + span * 0.55) };
 }
 
-/** Straight-down camera that fits the whole home in the frame, with a 6% margin. */
-export function topPose(hg: HomeG, aspect: number, fovDeg: number): { position: THREE.Vector3; target: THREE.Vector3 } {
-  const b = bbox(hg.rooms.flatMap(r => polyToWorld(hg, r.room.id, r.poly)));
-  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, t = Math.tan((fovDeg * Math.PI) / 360);
-  const h = 1.06 * Math.max((b.y1 - b.y0) / 2 / t, (b.x1 - b.x0) / 2 / (t * aspect)) + 110; // + wall height so wall tops fit too
-  return { target: new THREE.Vector3(cx, 0, -cy), position: new THREE.Vector3(cx, h, -cy + 0.01) };
-}
-
 /** Eye-level pose. yaw 0 faces plan north (+y), positive turns left. Radians. */
 export function eyePose(camera: THREE.Camera, p: V, yaw: number, pitch: number, eye = 62) {
   camera.position.set(p.x, eye, -p.y); camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch; camera.rotation.z = 0;
+}
+
+/** A three.js camera for a camera resolved by core/views (world plan inches, z up). */
+export function cameraFor(c: { projection: 'perspective' | 'orthographic'; pos: { x: number; y: number; z: number }; target: { x: number; y: number; z: number }; fov: number; half?: { w: number; h: number }; up?: { x: number; y: number; z: number } }, aspect: number): THREE.Camera {
+  const to3 = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.z, -p.y);
+  let cam: THREE.PerspectiveCamera | THREE.OrthographicCamera;
+  if (c.projection === 'orthographic') {
+    let w = c.half?.w ?? 100, h = c.half?.h ?? 100;
+    if (w / h < aspect) w = h * aspect; else h = w / aspect;
+    cam = new THREE.OrthographicCamera(-w, w, h, -h, 0.5, 5000);
+  } else cam = new THREE.PerspectiveCamera(c.fov, aspect, 1, 6000);
+  if (c.up) cam.up.copy(new THREE.Vector3(c.up.x, c.up.z, -c.up.y));
+  cam.position.copy(to3(c.pos)); cam.lookAt(to3(c.target)); cam.updateProjectionMatrix();
+  return cam;
+}
+
+/** Clipping planes that keep only what is inside a plan box (world inches). Set on renderer.clippingPlanes. */
+export function clipPlanes(c?: { x0: number; x1: number; y0: number; y1: number }): THREE.Plane[] {
+  if (!c) return [];
+  // three: x = plan x, z = -plan y. A plane keeps points where normal·p + constant >= 0.
+  return [new THREE.Plane(new THREE.Vector3(1, 0, 0), -c.x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), c.x1),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), -c.y0), new THREE.Plane(new THREE.Vector3(0, 0, 1), c.y1)];
 }

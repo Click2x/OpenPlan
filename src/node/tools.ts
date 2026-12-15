@@ -7,30 +7,23 @@ import { summarize } from '../core';
 import { EXPORTERS } from '../export';
 import { loadHome, undo } from './store';
 import { exportFiles } from './exportFiles';
-import type { CameraSpec } from '../render/spec';
+import { resolveView, withLayout, type Home } from '../core';
 
 export interface ToolResult { ok: boolean; message: string; data?: unknown; files?: string[]; images?: string[] }
 export interface Tool<A extends z.ZodType = z.ZodType> { name: string; description: string; args: A; readOnly?: boolean; run(dir: string, args: z.infer<A>): Promise<ToolResult> }
 const tool = <A extends z.ZodType>(t: Tool<A>) => t as unknown as Tool;
 
 const View = z.object({
-  preset: z.enum(['orbit', 'top', 'eye', 'plan']).default('orbit').describe('orbit: overview from above the south side. top: straight down. eye: eye level at x,y. plan: the 2D drawing.'),
-  x: z.number().optional().describe('eye: world plan x in inches'),
-  y: z.number().optional().describe('eye: world plan y in inches'),
-  yaw: z.number().optional().describe('eye: degrees, 0 faces plan north, positive turns left'),
-  pitch: z.number().optional().describe('eye: degrees, negative looks down'),
-  fov: z.number().optional(),
-  out: z.string().optional().describe('PNG path; default snapshots/<preset>.png in the home folder'),
+  view: z.string().optional().describe('a saved view id (add_view)'),
+  preset: z.string().optional().describe('orbit (default) | top | plan | doorway:<room>[/<opening>] | corner:<room> | top:<room> | iso:<room> | elevation:<room>/<edge> | eye (needs x, y, yaw)'),
+  room: z.string().optional(), target: z.string().optional().describe('placement id to look at'),
+  layout: z.string().optional().describe('render a saved layout instead of the current arrangement'),
+  eye: z.number().optional().describe('eye height in inches (default 62; 42 for a child)'), fov: z.number().optional(),
+  x: z.number().optional(), y: z.number().optional(), yaw: z.number().optional(), pitch: z.number().optional(),
+  out: z.string().optional().describe('PNG path; default snapshots/<name>.png in the home folder'),
 });
 type ViewA = z.infer<typeof View>;
-
-const cameraOf = (v: ViewA): CameraSpec => {
-  if (v.preset === 'eye') {
-    if (v.x === undefined || v.y === undefined || v.yaw === undefined) throw new Error('preset "eye" needs x, y and yaw');
-    return { kind: 'eye', x: v.x, y: v.y, yaw: v.yaw, pitch: v.pitch, fov: v.fov };
-  }
-  return { kind: v.preset === 'top' ? 'top' : 'orbit' };
-};
+const slug = (s: string) => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
 
 export const TOOLS: Tool[] = [
   tool({
@@ -56,19 +49,27 @@ export const TOOLS: Tool[] = [
       scale: z.number().int().min(1).max(3).default(1).describe('pixel density; 2 for print-quality images'),
       fitColors: z.boolean().default(true).describe('colour furniture by fit status (green / amber / red)'),
     }),
-    description: 'Render the home to PNG so you can look at your own work. Presets: orbit, top, eye (needs x, y, yaw), plan. Returns file paths; over MCP the images are attached.',
+    description: 'Render the home to PNG so you can look at your own work. Name a preset (doorway:<room> to stand in a door, corner:<room>, top:<room>, iso:<room>, elevation:<room>/<edge> for one wall, orbit, top, plan) or a saved view; add target (a placement) to aim at it and layout to show a saved arrangement. No coordinates needed. Batch with views:[...]. Over MCP the images are attached.',
     run: async (dir, a) => {
-      const views = a.views?.length ? a.views : [a];
+      const views: ViewA[] = a.views?.length ? a.views : [a];
       const files: string[] = [];
-      const home = loadHome(dir);
-      const three = views.filter(v => v.preset !== 'plan');
-      if (three.length) {
-        const { renderSnapshots } = await import('./snapshot');
-        const jobs = three.map((v, i) => ({ spec: { home, camera: cameraOf(v), width: a.width, height: a.height, fitColors: a.fitColors }, out: v.out ?? join(dir, 'snapshots', `${v.preset}${three.length > 1 ? `-${i + 1}` : ''}.png`) }));
-        files.push(...await renderSnapshots(jobs, a.scale));
+      const base = loadHome(dir);
+      const jobs: { spec: { home: Home; camera: ReturnType<typeof resolveView>; width: number; height: number; fitColors: boolean }; out: string }[] = [];
+      const notes: string[] = [];
+      for (const [i, v0] of views.entries()) {
+        const saved = v0.view ? base.views.find(x => x.id === v0.view) : undefined;
+        if (v0.view && !saved) throw new Error(`no saved view ${v0.view}. Views: ${base.views.map(x => x.id).join(', ') || '(none)'}`);
+        const v = { ...saved, ...v0, preset: v0.preset ?? saved?.preset ?? 'orbit' };
+        const home = withLayout(base, v.layout);
+        const name = slug([v.view ?? v.preset, v.layout].filter(Boolean).join('-')) + (views.length > 1 ? `-${i + 1}` : '');
+        const out = v.out ?? join(dir, 'snapshots', `${name}.png`);
+        if (v.preset === 'plan') { files.push(...await exportFiles(dir, 'plan-svg', resolve(out), { furniture: true, dims: true }, 'png', home)); notes.push(`${name}: plan drawing`); continue; }
+        const camera = resolveView(home, v);
+        notes.push(`${name}: ${camera.note}; sees ${camera.visible.join(', ') || 'no furniture'}`);
+        jobs.push({ spec: { home, camera, width: a.width, height: a.height, fitColors: a.fitColors }, out });
       }
-      for (const v of views.filter(v => v.preset === 'plan')) files.push(...await exportFiles(dir, 'plan-svg', resolve(v.out ?? join(dir, 'snapshots', 'plan.png')), { furniture: true, dims: true }, 'png'));
-      return { ok: true, message: `${files.length} view(s) rendered`, files, images: files };
+      if (jobs.length) { const { renderSnapshots } = await import('./snapshot'); files.push(...await renderSnapshots(jobs, a.scale)); }
+      return { ok: true, message: `${files.length} view(s) rendered`, files, images: files, data: notes };
     },
   }),
   tool({

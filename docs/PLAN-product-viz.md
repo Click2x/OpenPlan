@@ -214,7 +214,7 @@ Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at t
 - `model3d` and `fit` honour `z0`/`h`; `covers-window` and `above-ceiling` checks; listing confidence defaults.
 - **Accept:** the daybed is one item with two parts and one placement; the 3D view shows a 20.5 in frame with a 37.5 in headboard; `add_product` without a `src` on a dimension is rejected; `validate` lists the derived headboard thickness as a question; all three existing homes still parse; importing the same file twice yields one asset.
 
-### Phase 2: layouts, views, snapshots (about 3 days)
+### Phase 2: layouts, views, snapshots (about 3 days) — DONE
 - `layouts`, `views`; `save_layout`, `use_layout`, `remove_layout`, `compare_layouts`, `add_view`, `resolve_view`; `core/views.ts` presets; `render_view` with `layout` and batch.
 - Layout switcher in the web app.
 - **Accept:** the three bed options exist as layouts in one `home.json`; `render_view {preset:"doorway:junie", layout:"dino_east"}` returns a PNG with no app chrome and no agent-supplied coordinates; `resolve_view` places every `doorway` camera inside its room polygon for all rooms of the three homes; `compare_layouts` returns a different tightest clearance for each layout.
