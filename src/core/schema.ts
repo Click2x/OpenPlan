@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 // A claim is a value plus where it came from. Plain values count as "user, certain".
-export const Src = z.enum(['sketch-label', 'listing', 'photo', 'user', 'measured', 'default', 'derived']);
+// listing: spec text on a product page. listing-image: read off a dimension diagram. listing-api: a structured retailer feed.
+export const Src = z.enum(['sketch-label', 'listing', 'listing-image', 'listing-api', 'photo', 'user', 'measured', 'default', 'derived']);
 export type SrcT = z.infer<typeof Src>;
 const claim = <T extends z.ZodTypeAny>(t: T) =>
   z.union([t, z.object({ v: t, src: Src.optional(), conf: z.number().min(0).max(1).optional(), note: z.string().optional() })]);
@@ -58,7 +59,45 @@ export const Link = z.object({
 
 const TfS = z.object({ rot: z.number(), mirror: z.boolean(), tx: z.number(), ty: z.number() });
 
-export const Part = z.object({ x: z.number(), y: z.number(), w: z.number().positive(), d: z.number().positive() });
+const Source = z.object({ src: Src, conf: z.number().min(0).max(1).optional(), note: z.string().optional() });
+/** Non-destructive crop, fractions 0..1 of the original image. */
+export const Crop = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().positive().max(1), h: z.number().positive().max(1) });
+export const Part = z.object({
+  x: z.number(), y: z.number(), w: z.number().positive(), d: z.number().positive(),
+  name: z.string().optional(), // "headboard", "frame", "mattress"
+  z0: z.number().min(0).optional(), // bottom above the floor, default 0
+  h: claim(z.number().positive()).optional(), // own height, default Item.height
+  color: z.string().optional(),
+  source: Source.optional(), // provenance of this part's own numbers
+  face: z.object({ side: z.enum(['front', 'back', 'left', 'right', 'top']), image: z.string(), crop: Crop.optional() }).optional(),
+});
+export const ProductImage = z.object({
+  asset: z.string(),
+  role: z.enum(['hero', 'front', 'side', 'top', 'dimensions', 'lifestyle']),
+  crop: Crop.optional(),
+  cutout: z.string().optional(), // derived asset id with the background removed
+});
+export const ProductDim = z.object({
+  label: z.string(), // "overall length", "headboard height"
+  v: z.number().positive(),
+  src: Src, conf: z.number().min(0).max(1).optional(),
+  quote: z.string().optional(), // the text as written on the listing: 80"L x 43"W
+  asset: z.string().optional(), // the image it was read from
+});
+export const Product = z.object({
+  url: z.string().optional(), retailer: z.string().optional(), sku: z.string().optional(), title: z.string().optional(),
+  price: z.object({ v: z.number().nonnegative(), currency: z.string(), asOf: z.string() }).optional(),
+  dims: z.array(ProductDim).default([]),
+  images: z.array(ProductImage).default([]),
+  display: z.enum(['proxy', 'billboard', 'face']).optional(), // default billboard if a hero image exists
+});
+export const Asset = z.object({
+  id: z.string(), file: z.string().optional(), // file under assets/; none for hotlinked images
+  mime: z.enum(['image/png', 'image/jpeg', 'image/webp']), w: z.number().int().positive(), h: z.number().int().positive(),
+  bytes: z.number().int().nonnegative(), sha256: z.string(),
+  origin: z.enum(['user-upload', 'user-fetch', 'api-hotlink', 'derived']),
+  sourceUrl: z.string().optional(), derivedFrom: z.string().optional(), note: z.string().optional(), addedAt: z.string(),
+});
 export const Item = z.object({
   id: z.string(),
   name: z.string(),
@@ -67,6 +106,7 @@ export const Item = z.object({
   variants: z.record(z.string(), z.array(Part)).optional(), // e.g. "slide out"
   source: z.object({ src: Src, conf: z.number().optional(), note: z.string().optional() }).optional(),
   color: z.string().optional(),
+  product: Product.optional(), // where it is sold, its listed dimensions and photos
 });
 export const Placement = z.object({
   id: z.string(),
@@ -109,6 +149,7 @@ export const Home = z.object({
   items: z.array(Item).default([]),
   placements: z.array(Placement).default([]),
   annotations: z.array(Annotation).default([]),
+  assets: z.array(Asset).default([]), // images stored in the home folder's assets/ (by content hash)
 });
 
 export type Home = z.infer<typeof Home>;
@@ -121,6 +162,8 @@ export type Placement = z.infer<typeof Placement>;
 export type Annotation = z.infer<typeof Annotation>;
 export type Link = z.infer<typeof Link>;
 export type Part = z.infer<typeof Part>;
+export type Product = z.infer<typeof Product>;
+export type Asset = z.infer<typeof Asset>;
 
 export const parseHome = (j: unknown): Home => Home.parse(j);
 
@@ -128,10 +171,12 @@ export function val<T>(c: Claim<T> | undefined): T | undefined {
   if (c && typeof c === 'object' && 'v' in (c as object)) return (c as { v: T }).v;
   return c as T | undefined;
 }
+/** Listings round and sometimes err, so their numbers are not treated as certain. */
+export const DEFAULT_CONF: Record<SrcT, number> = { 'sketch-label': 1, listing: 0.8, 'listing-image': 0.7, 'listing-api': 0.85, photo: 0.5, user: 1, measured: 1, default: 0.3, derived: 1 };
 export function meta(c: Claim<unknown> | undefined): { src: SrcT; conf: number } {
   if (c && typeof c === 'object' && 'v' in (c as object)) {
     const m = c as { src?: SrcT; conf?: number };
-    return { src: m.src ?? 'user', conf: m.conf ?? (m.src === 'photo' ? 0.5 : m.src === 'default' ? 0.3 : 1) };
+    return { src: m.src ?? 'user', conf: m.conf ?? DEFAULT_CONF[m.src ?? 'user'] };
   }
   return { src: 'user', conf: 1 };
 }

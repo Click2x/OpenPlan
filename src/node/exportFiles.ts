@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadHome } from './store';
 import { runExport, getExporter, type ExportOptions } from '../export';
@@ -30,9 +30,4 @@ export async function exportFiles(homeDir: string, id: string, out: string | und
   return written;
 }
 
-/** The viewer bundle is a build artifact (public/viewer.iife.js). Build it on first use. */
-async function viewerBundle(): Promise<string> {
-  const file = resolve('public/viewer.iife.js');
-  if (!existsSync(file)) { const { build } = await import('vite'); await build({ configFile: resolve('vite.viewer.config.ts'), logLevel: 'silent' }); }
-  return readFileSync(file, 'utf8');
-}
+async function viewerBundle(): Promise<string> { const { bundle } = await import('./snapshot'); return bundle('viewer'); }

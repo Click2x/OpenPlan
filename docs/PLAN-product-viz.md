@@ -209,7 +209,7 @@ Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at t
 - Typed zod arg schemas for new verbs, used as MCP `inputSchema` and emitted by `hs schema`.
 - **Accept:** an MCP client can call `render_view {preset:"orbit"}` and `export {id:"plan-svg"}` on `homes/demo-rental` and gets files; the web app and the exported viewer look the same as before; a test fails if `src/core` imports anything but zod or `src/render` imports from `src/web`.
 
-### Phase 1: products, part heights, provenance, assets (about 3 days)
+### Phase 1: products, part heights, provenance, assets (about 3 days) — DONE
 - Schema additions in section 4; `add_product`, `set_product_image`, `register_asset`; `import_image`, `list_assets`, `get_asset`; upload route and drop zone.
 - `model3d` and `fit` honour `z0`/`h`; `covers-window` and `above-ceiling` checks; listing confidence defaults.
 - **Accept:** the daybed is one item with two parts and one placement; the 3D view shows a 20.5 in frame with a 37.5 in headboard; `add_product` without a `src` on a dimension is rejected; `validate` lists the derived headboard thickness as a question; all three existing homes still parse; importing the same file twice yields one asset.

@@ -61,6 +61,10 @@ export function buildOpening(rg: RoomG, op: Opening): OpeningG | undefined {
 }
 
 export function partsOf(item: Item, variant?: string): Part[] { return (variant && item.variants?.[variant]) || item.parts; }
+/** Bottom and top of one part above the floor. Parts without their own height use the item's. */
+export function partZ(item: Item, p: Part): { z0: number; z1: number } { const z0 = p.z0 ?? 0; return { z0, z1: z0 + (val(p.h) ?? item.height) }; }
+/** Highest point of the item (what a door opening or ceiling has to clear). */
+export function itemTop(item: Item, variant?: string) { return Math.max(...partsOf(item, variant).map(p => partZ(item, p).z1)); }
 export function itemBBox(item: Item, variant?: string) {
   const ps = partsOf(item, variant);
   return { w: Math.max(...ps.map(p => p.x + p.w)), d: Math.max(...ps.map(p => p.y + p.d)) };

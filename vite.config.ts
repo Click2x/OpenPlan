@@ -32,6 +32,13 @@ function homeApi(): Plugin {
             const origin = req.headers.origin;
             if (req.headers['x-hs-token'] !== token || (origin && new URL(origin).host !== req.headers.host)) return json(res, 403, { ok: false, message: 'forbidden' });
             if (url === '/verb') { const b = await body(req); const r = runVerb(dir, String(b.verb), b.args ?? {}); return json(res, r.ok ? 200 : 400, { ok: r.ok, message: r.message, data: r.data, summary: r.summary }); }
+            if (url === '/upload') { // raw image bytes, 15 MB cap; stored by content hash in the home's assets/
+              const chunks: Buffer[] = []; let n = 0;
+              await new Promise<void>((ok, no) => { req.on('data', (c: Buffer) => { n += c.length; if (n > 15 * 1024 * 1024) { no(new Error('image is larger than 15 MB')); req.destroy(); } else chunks.push(c); }); req.on('end', () => ok()); req.on('error', no); });
+              const { importBytes } = await server.ssrLoadModule('/src/node/assets.ts');
+              const name = String(req.headers['x-filename'] ?? '').slice(0, 200);
+              return json(res, 200, { ok: true, ...importBytes(dir, Buffer.concat(chunks), { note: name ? decodeURIComponent(name) : undefined }) });
+            }
             if (url === '/tool') { const b = await body(req); const { runTool } = await server.ssrLoadModule('/src/node/tools.ts'); const r = await runTool(dir, String(b.tool), b.args ?? {}); return json(res, r.ok ? 200 : 400, r); }
             if (url === '/undo') { const ok = undo(dir); return json(res, 200, { ok, home: loadHome(dir) }); }
           }

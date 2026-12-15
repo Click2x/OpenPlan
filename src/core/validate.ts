@@ -117,6 +117,10 @@ export function validateHome(home: Home, hg: HomeG = buildHome(home)): Validatio
   if (home.north === undefined) questions.push({ id: 'north', ask: 'Which way is north (e.g. "the living room windows face south")?', why: 'Checks room orientation, light, and exterior windows.', impact: 25, subjects: [] });
   for (const it of home.items) if (it.source && (it.source.conf ?? 1) < 0.7)
     questions.push({ id: `item:${it.id}`, ask: `${it.name}: footprint is uncertain (${it.source.note ?? it.source.src}). Real dimensions, including slide/run-out or open states?`, why: 'Fit verdicts depend on the real footprint.', impact: 50, subjects: [it.id] });
+  for (const it of home.items) it.parts.forEach((p, i) => {
+    if (!p.source || !['derived', 'photo', 'default'].includes(p.source.src)) return;
+    questions.push({ id: `part:${it.id}:${p.name ?? i}`, ask: `${it.name}: ${p.name ?? `part ${i + 1}`} is ${p.w} × ${p.d} × ${val(p.h) ?? it.height} in, ${p.source.src === 'derived' ? `worked out (${p.source.note ?? 'no note'})` : 'estimated'}. Can you measure it or find it on the listing?`, why: 'The listing does not give this size; heights and clearances around it depend on it.', impact: 35, subjects: [it.id] });
+  });
   for (const p of home.placements) {
     if (!itemOf(home, p)) issues.push({ severity: 'bad', code: 'bad-ref', message: `Placement ${p.id} uses unknown item ${p.item}.`, subjects: [p.id] });
     if (!hg.byId.has(p.room)) issues.push({ severity: 'bad', code: 'bad-ref', message: `Placement ${p.id} is in unknown room ${p.room}.`, subjects: [p.id] });

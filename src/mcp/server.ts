@@ -29,7 +29,7 @@ for (const t of TOOLS) {
   server.registerTool(t.name, { description: t.description, inputSchema: shape, annotations: { readOnlyHint: !!t.readOnly } }, async (args: unknown) => {
     const r = await runTool(dir, t.name, args);
     const content: ({ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string })[] = [text({ ok: r.ok, message: r.message, ...(r.data !== undefined && { data: r.data }), ...(r.files && { files: r.files }) })];
-    for (const f of r.images ?? []) content.push({ type: 'image', data: readFileSync(f).toString('base64'), mimeType: 'image/png' });
+    for (const f of r.images ?? []) content.push({ type: 'image', data: readFileSync(f).toString('base64'), mimeType: f.endsWith('.jpg') ? 'image/jpeg' : f.endsWith('.webp') ? 'image/webp' : 'image/png' });
     return { content, isError: !r.ok };
   });
 }

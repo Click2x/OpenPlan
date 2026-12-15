@@ -1,10 +1,14 @@
 // One neutral 3D description of the home. The live viewer and every 3D exporter (glTF, OBJ, ...) consume this,
 // so what you see is what you export. Every part is a polygon in plan coordinates extruded between two heights.
 import type { Home } from './schema';
-import { buildHome, HomeG, polyToWorld, toWorld, vecToWorld, footprint, itemOf } from './build';
+import { buildHome, HomeG, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, partZ } from './build';
 import { V, v, add, mul, sub, len } from './geom';
 
-export interface Part3 { group: string; name: string; color: string; alpha?: number; poly: V[]; y0: number; y1: number; face?: 'up' | 'down' }
+export interface Part3 {
+  group: string; name: string; color: string; alpha?: number; poly: V[]; y0: number; y1: number; face?: 'up' | 'down';
+  /** Furniture only: which placement, item and part this came from, so a renderer can attach product images. */
+  placement?: string; item?: string; partIndex?: number; partName?: string;
+}
 export interface Model3dOptions { cutaway?: number; ceilings?: boolean; furniture?: boolean }
 const STATUS = { ok: '#6fae9b', warn: '#e8b24a', bad: '#d6564e' } as const;
 const rectAlong = (a: V, dir: V, s0: number, s1: number, nrm: V, t0: number, t1: number): V[] => {
@@ -47,7 +51,12 @@ export function buildModel3d(home: Home, hg: HomeG = buildHome(home), opts: Mode
   if (opts.furniture !== false) for (const pl of home.placements) {
     const it = itemOf(home, pl); if (!it || !hg.byId.has(pl.room)) continue;
     const st = status[pl.id] ?? 'ok', color = st === 'ok' ? (it.color ?? STATUS.ok) : STATUS[st];
-    footprint(it, pl).forEach((q, i) => parts.push({ group: 'Furniture', name: it.parts.length > 1 ? `${it.name} (part ${i + 1})` : it.name, color, poly: polyToWorld(hg, pl.room, q), y0: 0, y1: it.height }));
+    const src = partsOf(it, pl.variant);
+    footprint(it, pl).forEach((q, i) => {
+      const p = src[i], z = partZ(it, p);
+      parts.push({ group: 'Furniture', name: src.length > 1 ? `${it.name} (${p.name ?? `part ${i + 1}`})` : it.name, color: st === 'ok' && p.color ? p.color : color,
+        poly: polyToWorld(hg, pl.room, q), y0: z.z0, y1: z.z1, placement: pl.id, item: it.id, partIndex: i, ...(p.name && { partName: p.name }) });
+    });
   }
   return parts;
 }

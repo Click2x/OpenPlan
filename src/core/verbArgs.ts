@@ -1,6 +1,7 @@
 // Typed argument schemas for verbs. Used to check args in applyVerb, as the MCP inputSchema, and emitted by `hs schema`.
 // Verbs without an entry still take free-form args (older verbs); every new verb must add one here.
 import { z } from 'zod';
+import { ADD_PRODUCT, SET_PRODUCT_IMAGE, REGISTER_ASSET } from './product';
 
 const Src = z.string().describe('where the number came from: measured, sketch-label, photo, listing, derived, …');
 // Callers may send lengths as text (5'2"); applyVerb converts them to inches before checking, so the check wants
@@ -16,6 +17,7 @@ const build = (input: boolean): Record<string, z.ZodObject<z.ZodRawShape>> => { 
     id: z.string(), x: z.number().optional(), y: z.number().optional(), rot: z.number().optional(), flip: z.boolean().optional(),
     room: z.string().optional(), keepWorld: z.boolean().optional(), variant: z.string().optional(),
   }),
+  add_product: ADD_PRODUCT, set_product_image: SET_PRODUCT_IMAGE, register_asset: REGISTER_ASSET,
 }; };
 /** Args as the verb sees them (lengths already in inches). */
 export const VERB_ARGS = build(false);

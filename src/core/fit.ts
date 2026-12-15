@@ -1,5 +1,5 @@
 import type { Home } from './schema';
-import { buildHome, HomeG, footprint, obstaclePoly, itemBBox, itemOf, polyToWorld, weakEdges, RoomG, OpeningG } from './build';
+import { buildHome, HomeG, footprint, obstaclePoly, itemBBox, itemOf, itemTop, partsOf, partZ, polyToWorld, weakEdges, RoomG, OpeningG } from './build';
 import { V, v, satDepth, polyInside, polysOverlap, polyDist, pointInPoly, segDist, bbox, sub, dot, mul, add } from './geom';
 
 export interface FitIssue { severity: 'bad' | 'warn' | 'info'; code: string; message: string; subjects: string[]; margin?: number; uncertain?: boolean }
@@ -10,7 +10,8 @@ export interface FitReport {
   issues: FitIssue[]; passage: Passage[];
   walkways: { room: string; from: string; to: string; width: number }[];
 }
-const RED = new Set(['out-of-room', 'overlap', 'obstacle-hard']);
+const RED = new Set(['out-of-room', 'overlap', 'obstacle-hard', 'above-ceiling']);
+const NEAR_WINDOW = 6; // a part this close to a window wall counts as standing in front of it
 let MIN_WALK = 24, MIN_ACCESS = 18;
 const TIGHT_DOOR = 1.0, LEAF = 1.75;
 /** 'standard' follows common residential rules of thumb; 'accessible' follows wheelchair guidance (36 in routes, 32 in clear doors). */
@@ -26,14 +27,14 @@ export function computeFit(home: Home, hg: HomeG = buildHome(home), opts: { quic
     rep.issues.push(i);
     if (pid) rep.placements[pid].issues.push(i);
   };
-  type P = { id: string; room: string; name: string; parts: V[][]; world: V[][] };
+  type P = { id: string; room: string; name: string; parts: V[][]; world: V[][]; z: { z0: number; z1: number; name?: string }[] };
   const ps: P[] = [];
   for (const pl of home.placements) {
     rep.placements[pl.id] = { status: 'ok', issues: [] };
     const item = itemOf(home, pl);
     if (!item || !hg.byId.has(pl.room)) continue;
     const parts = footprint(item, pl);
-    ps.push({ id: pl.id, room: pl.room, name: item.name, parts, world: parts.map(q => polyToWorld(hg, pl.room, q)) });
+    ps.push({ id: pl.id, room: pl.room, name: item.name, parts, world: parts.map(q => polyToWorld(hg, pl.room, q)), z: partsOf(item, pl.variant).map(q => ({ ...partZ(item, q), name: q.name })) });
   }
 
   for (const p of ps) {
@@ -44,6 +45,16 @@ export function computeFit(home: Home, hg: HomeG = buildHome(home), opts: { quic
       if (p.parts.some(q => satDepth(q, op) > EPS))
         push(p.id, { severity: o.hard ? 'bad' : 'warn', code: o.hard ? 'obstacle-hard' : 'obstacle-soft', message: `${p.name} ${o.hard ? 'hits' : 'covers'} the ${o.label ?? o.kind}.`, subjects: [p.id, o.id] }, p.room);
     }
+    // heights: a tall part in front of a window, or anything taller than the ceiling
+    const label = (k: number) => p.z[k].name ? `${p.name} ${p.z[k].name}` : p.name;
+    p.parts.forEach((q, k) => {
+      const { z1 } = p.z[k];
+      if (z1 > rg.ceiling + EPS) push(p.id, { severity: 'bad', code: 'above-ceiling', message: `${label(k)} is ${z1} in tall; the ceiling is ${rg.ceiling} in${rg.ceilingIsDefault ? ' (assumed, not measured)' : ''}.`, subjects: [p.id, p.room], margin: rg.ceiling - z1 }, p.room);
+      for (const w of hg.openings.filter(o => o.room === p.room && o.op.kind === 'window')) {
+        if (z1 <= w.sill + 0.5 || polyDist(q, [w.a, w.b]) > NEAR_WINDOW) continue;
+        push(p.id, { severity: 'warn', code: 'covers-window', message: `${label(k)} (${z1} in tall) rises ${(z1 - w.sill).toFixed(1)} in above the sill of window ${w.op.label ?? w.op.id} (sill ${w.sill} in${w.op.sill === undefined ? ', assumed' : ''}).`, subjects: [p.id, w.op.id], margin: w.sill - z1 }, p.room);
+      }
+    });
   }
   for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
     const a = ps[i], b = ps[j];
@@ -193,7 +204,7 @@ function passage(home: Home, hg: HomeG, rep: FitReport, push: (pid: string | nul
   const entry = home.entry && hg.openings.find(o => o.room === home.entry!.room && o.op.id === home.entry!.opening);
   for (const pl of home.placements) {
     const item = itemOf(home, pl); if (!item) continue;
-    const bb = itemBBox(item, pl.variant), dims = [bb.w, bb.d, item.height].sort((x, y) => x - y) as [number, number, number];
+    const bb = itemBBox(item, pl.variant), dims = [bb.w, bb.d, itemTop(item, pl.variant)].sort((x, y) => x - y) as [number, number, number];
     // doors on the way in: entry door + each link door on the shortest room path
     const doors: { label: string; width: number; h: number }[] = [];
     if (entry) {

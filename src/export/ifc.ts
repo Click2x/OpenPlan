@@ -1,7 +1,7 @@
 // IFC4 (STEP) export: project > site > building > storey, one IfcSpace per room (with area), one IfcWall per wall face
 // with real voids filled by IfcDoor/IfcWindow, and furniture as IfcFurniture. Geometry is in world coordinates, SI metres.
 import type { Home } from '../core';
-import { buildHome, validateHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, polyArea, add, mul, v, type V, DEFAULT_DOOR_H } from '../core';
+import { buildHome, validateHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, partZ, polyArea, add, mul, v, type V, DEFAULT_DOOR_H } from '../core';
 
 const M = 0.0254;
 const num = (n: number) => { const s = (n * M).toFixed(6).replace(/0+$/, '').replace(/\.$/, '.0'); return s.includes('.') ? s : s + '.0'; };
@@ -87,7 +87,8 @@ export function toIfc(home: Home, o: { furniture?: boolean } = {}): string {
   if (o.furniture) for (const pl of home.placements) {
     const it = itemOf(home, pl); if (!it || !hg.byId.has(pl.room)) continue;
     const parts = footprint(it, pl).map(q => polyToWorld(hg, pl.room, q));
-    const reps = parts.map(p => { const pts = polyArea(p) >= 0 ? p : [...p].reverse(); const pline = e(`IFCPOLYLINE((${[...pts, pts[0]].map(q => ref(pt2(q.x, q.y))).join(',')}))`); const prof = e(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${ref(pline)})`); const ex = e(`IFCEXTRUDEDAREASOLID(${ref(prof)},${ref(axis)},${ref(dirZ)},${num(it.height)})`); return e(`IFCSHAPEREPRESENTATION(${ref(body)},'Body','SweptSolid',(${ref(ex)}))`); });
+    const tops = partsOf(it, pl.variant).map(q => partZ(it, q).z1); // parts are extruded from the floor to their own top
+    const reps = parts.map((p, pi) => { const pts = polyArea(p) >= 0 ? p : [...p].reverse(); const pline = e(`IFCPOLYLINE((${[...pts, pts[0]].map(q => ref(pt2(q.x, q.y))).join(',')}))`); const prof = e(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${ref(pline)})`); const ex = e(`IFCEXTRUDEDAREASOLID(${ref(prof)},${ref(axis)},${ref(dirZ)},${num(tops[pi])})`); return e(`IFCSHAPEREPRESENTATION(${ref(body)},'Body','SweptSolid',(${ref(ex)}))`); });
     const shape = e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${reps.map(ref).join(',')}))`);
     contained.push(e(`IFCFURNITURE('${guid('furn' + pl.id)}',${owner},${str(it.name)},$,$,${ref(place(stPl))},${ref(shape)},$,$)`));
   }

@@ -89,6 +89,34 @@ export const TOOLS: Tool[] = [
   }),
 ];
 
+TOOLS.push(
+  tool({
+    name: 'import_image',
+    args: z.object({
+      path: z.string().optional().describe('image file on this computer (a saved product photo or a screenshot of the listing)'),
+      url: z.string().optional().describe('image URL, fetched once from this computer. Amazon and some stores block this: use a screenshot instead'),
+      dataBase64: z.string().optional(), note: z.string().optional(),
+    }),
+    description: 'Add a product photo or listing screenshot to the home (PNG, JPEG or WebP, up to 15 MB). Stored locally in assets/; the same image twice gives the same id. Returns the asset id for add_product or set_product_image.',
+    run: async (dir, a) => {
+      const { importImage } = await import('./assets'); const r = await importImage(dir, a);
+      return { ok: true, message: r.existed ? `already have this image: ${r.id}` : `imported ${r.id} (${r.w}×${r.h})`, data: r };
+    },
+  }),
+  tool({
+    name: 'list_assets', readOnly: true,
+    args: z.object({ unused: z.boolean().optional().describe('only images no product uses yet') }),
+    description: 'Images in the home, which products use them, and files waiting in the inbox/ folder (drop screenshots there, then import_image them).',
+    run: async (dir, a) => { const { listAssets } = await import('./assets'); const r = listAssets(dir, a.unused); return { ok: true, message: `${r.assets.length} asset(s), ${r.inbox.length} in the inbox`, data: r }; },
+  }),
+  tool({
+    name: 'get_asset', readOnly: true,
+    args: z.object({ id: z.string() }),
+    description: 'Look at a stored image (over MCP it is attached), e.g. to read a dimension diagram. Numbers read off a picture are src "listing-image".',
+    run: async (dir, a) => { const { assetFile } = await import('./assets'); const f = assetFile(dir, a.id); return { ok: true, message: a.id, files: [f.file], images: [f.file] }; },
+  }),
+);
+
 export const getTool = (name: string) => TOOLS.find(t => t.name === name);
 
 /** Validate the arguments and run the tool. Never throws: errors come back as ok:false. */

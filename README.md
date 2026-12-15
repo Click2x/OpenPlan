@@ -40,6 +40,7 @@ npm test                         # 64 tests: geometry, assembly solver, fit chec
 - Scale calibration for captures with no real units (video/photogrammetry): `calibrate_scale` cross-checks 2+ reference lengths and says which to re-measure or re-film. The reconstruction step itself is NOT built.
 - `hs schema` writes `schema/home.schema.json` (JSON Schema of `home.json`) for other tools and agents.
 - UI keys: `?` list, `D` duplicate, `S` find a spot, `M` units, `R`/`F` rotate/flip.
+- **Products**: `add_product` stores where a piece is sold, every listed dimension with its source and the text as written, and one box per part with its own height (a daybed is a 20.5 in frame and a 37.5 in headboard). Listing numbers count as 80% certain; sizes the listing does not give must be marked derived or estimated and show up as questions. Photos go in with `import_image` (or drop them on the app); they are stored in `assets/` by content hash and stay on your computer. The fit check now knows heights: a part rising above a window sill is amber, anything taller than the ceiling is red, and door passage uses the tallest part.
 - `render_view` draws PNGs so the agent can check its own work: presets `orbit`, `top`, `plan`, or `eye` with `x`, `y`, `yaw` (degrees, 0 = north). Pass `views: [...]` to batch. It uses a small snapshot page in headless Chromium (Playwright's browser, or your installed Chrome / Edge); no dev server. Over MCP the images come back attached. `hs render plan|3d|top` is a shorthand.
 
 ## Known limits (MVP)

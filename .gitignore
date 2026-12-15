@@ -10,3 +10,5 @@ homes/watson/
 .mcp.json
 exports/
 public/snapshot.iife.js
+homes/*/assets/
+homes/*/inbox/

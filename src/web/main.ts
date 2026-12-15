@@ -345,3 +345,27 @@ function openWalls() {
 $('#walls').onclick = openWalls;
 
 (window as any).__openplan = { setWalkPose: view3d.setWalkPose };
+
+// Drop product photos or listing screenshots anywhere on the page: they are stored in the home's assets/ folder
+// and your AI can attach them to a product (list_assets shows them).
+{
+  const veil = document.createElement('div'); veil.id = 'dropveil'; veil.textContent = 'Drop product photos or listing screenshots';
+  document.body.appendChild(veil);
+  let depth = 0;
+  const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+  window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; veil.classList.add('on'); });
+  window.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; veil.classList.remove('on'); } });
+  window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', async e => {
+    if (!hasFiles(e)) return; e.preventDefault(); depth = 0; veil.classList.remove('on');
+    if (!state.online) return toast('No local server: images cannot be saved.');
+    const token = document.querySelector<HTMLMetaElement>('meta[name=hs-token]')?.content ?? '';
+    const ids: string[] = [];
+    for (const f of [...(e.dataTransfer?.files ?? [])]) {
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { toast(`${f.name}: only PNG, JPEG or WebP`); continue; }
+      const r = await fetch('/api/upload', { method: 'POST', headers: { 'x-hs-token': token, 'x-filename': encodeURIComponent(f.name), 'content-type': 'application/octet-stream' }, body: f }).then(r => r.json()).catch(() => ({ ok: false, message: 'upload failed' }));
+      if (r.ok) ids.push(`${r.id}${r.existed ? ' (already had it)' : ''}`); else toast(`${f.name}: ${r.message}`);
+    }
+    if (ids.length) toast(`Saved ${ids.join(', ')}. Ask your AI to use ${ids.length > 1 ? 'them' : 'it'} for a product.`);
+  });
+}
