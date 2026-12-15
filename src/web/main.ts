@@ -343,3 +343,5 @@ function openWalls() {
   };
 }
 $('#walls').onclick = openWalls;
+
+(window as any).__openplan = { setWalkPose: view3d.setWalkPose };

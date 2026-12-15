@@ -179,3 +179,6 @@ export function teleport(roomId: string) {
   const c = v(poly.reduce((s2, q) => s2 + q.x, 0) / poly.length, poly.reduce((s2, q) => s2 + q.y, 0) / poly.length), face = len(sub(c, p)) > 20 ? sub(c, p) : v(0, 1);
   walk.yaw = Math.atan2(-face.x, face.y); walk.pitch = -0.05;
 }
+
+/** Put the walker at a world position (inches) facing a compass-style yaw (0 = north, positive turns left). Used by screenshots and tools. */
+export function setWalkPose(x: number, y: number, yawDeg: number, pitchDeg = 0) { walk.pos = v(x, y); walk.yaw = (yawDeg * Math.PI) / 180; walk.pitch = (pitchDeg * Math.PI) / 180; }
