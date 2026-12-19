@@ -1203,6 +1203,61 @@
         ],
         "images": []
       }
+    },
+    {
+      "id": "dresser5",
+      "name": "5-drawer dresser",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 29.5,
+          "d": 15.6,
+          "name": "dresser",
+          "h": 44.9,
+          "source": {
+            "src": "listing-image"
+          }
+        }
+      ],
+      "height": 44.9,
+      "source": {
+        "src": "listing-image",
+        "conf": 0.7,
+        "note": "5-drawer chest, oak finish"
+      },
+      "color": "#d4b38a",
+      "product": {
+        "retailer": "Amazon",
+        "title": "5-drawer chest, oak finish",
+        "dims": [
+          {
+            "label": "overall width",
+            "v": 29.5,
+            "src": "listing-image",
+            "quote": "29.5\""
+          },
+          {
+            "label": "overall depth",
+            "v": 15.6,
+            "src": "listing-image",
+            "quote": "15.6\""
+          },
+          {
+            "label": "overall height",
+            "v": 44.9,
+            "src": "listing-image",
+            "quote": "44.9\""
+          },
+          {
+            "label": "drawer interior",
+            "v": 27.2,
+            "src": "listing-image",
+            "quote": "27.2\" x 13.8\" x 7.1\""
+          }
+        ],
+        "images": []
+      }
     }
   ],
   "placements": [
@@ -1341,8 +1396,8 @@
     },
     {
       "id": "dino_horstors",
-      "name": "Daybed + 55.1\" organizer under window",
-      "note": "daybed on the east wall, organizer centred under the west window in front of the heater",
+      "name": "Daybed + 55.1\" organizer + dresser",
+      "note": "daybed on the east wall, organizer centred under the west window in front of the heater, dresser centred on the north wall",
       "placements": [
         {
           "id": "p_desk",
@@ -1369,6 +1424,15 @@
           "x": 17.8,
           "y": 29.45,
           "rot": 90,
+          "flip": false
+        },
+        {
+          "id": "p_dresser",
+          "item": "dresser5",
+          "room": "junie",
+          "x": 32.15,
+          "y": 80.9,
+          "rot": 0,
           "flip": false
         }
       ]
