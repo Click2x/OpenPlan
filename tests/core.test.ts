@@ -158,7 +158,8 @@ describe('exports', () => {
   const home = solvedHome();
   function solvedHome() { const s = buildSample(); return applyVerb(s.home, 'solve_assembly', {}).home; }
   it('every registered exporter runs on the sample and returns non-empty files', () => {
-    for (const e of EXPORTERS) { const files = runExport(home, e.id, { furniture: true, viewerBundle: 'x' }); expect(files.length, e.id).toBeGreaterThan(0); for (const f of files) expect(f.data.length, `${e.id}/${f.name}`).toBeGreaterThan(20); }
+    const laid = applyVerb(home, 'save_layout', { id: 'a', name: 'A' }).home; // the comparison sheet needs a saved layout
+    for (const e of EXPORTERS) { const files = runExport(laid, e.id, { furniture: true, viewerBundle: 'x' }); expect(files.length, e.id).toBeGreaterThan(0); for (const f of files) expect(f.data.length, `${e.id}/${f.name}`).toBeGreaterThan(20); }
   });
   it('triangulation covers an L-shaped floor exactly', () => {
     const parts = buildModel3d(home, undefined, { furniture: false }).filter(p => p.name === 'floor' && p.group === 'Living room');

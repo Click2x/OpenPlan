@@ -18,12 +18,13 @@ export async function exportFiles(homeDir: string, id: string, out: string | und
   if (post) {
     if (!/html|svg/.test(first.mime)) throw new Error(`${id} cannot be turned into a ${post}`);
     const html = first.mime.includes('svg') ? `<!doctype html><html><body style="margin:0;background:#fff">${first.data}</body></html>` : String(first.data);
-    const file = target(first.name.replace(/\.\w+$/, '.' + post));
+    const file = target(first.name.replace(/\.\w+$/, '.' + post)).replace(/\.\w+$/, '.' + post); // out may name the html; the result is .pdf/.png
     const browser = await launchChromium();
     try {
-      const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } }); await page.setContent(html);
+      const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: post === 'png' && !first.mime.includes('svg') ? 2 : 1 }); await page.setContent(html, { waitUntil: 'load' });
       if (post === 'pdf') await page.pdf({ path: file, format: 'Letter', printBackground: true, preferCSSPageSize: true, landscape: first.mime.includes('svg') });
-      else await (first.mime.includes('svg') ? page.locator('svg').first() : page).screenshot({ path: file });
+      else if (first.mime.includes('svg')) await page.locator('svg').first().screenshot({ path: file });
+      else await page.screenshot({ path: file, fullPage: true });
     } finally { await browser.close(); }
     return [file];
   }

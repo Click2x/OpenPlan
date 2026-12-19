@@ -1,6 +1,7 @@
 // Export registry. Adding a format = adding one entry here; CLI, MCP and the web dialog all pick it up.
 import type { Home } from '../core';
 import { buildHome, buildModel3d, buildMeshes, computeFit } from '../core';
+import { buildComparisonHtml } from './comparison';
 import { buildSheetHtml } from './sheet';
 import { buildMoverSheetHtml } from './movers';
 import { planSvg } from './planSvg';
@@ -13,7 +14,7 @@ import { buildViewerHtml } from './viewer';
 import { boxLabelsHtml } from './labels';
 import { csvRooms, csvOpenings, csvInventory, csvQuestions } from './csv';
 
-export interface ExportOptions { viewerBundle?: string; furniture?: boolean; address?: string; title?: string; preparedBy?: string; dims?: boolean; scale?: number }
+export interface ExportOptions { viewerBundle?: string; furniture?: boolean; address?: string; title?: string; preparedBy?: string; dims?: boolean; scale?: number ; layouts?: string[]; room?: string; assets?: Record<string, string>; renders?: Record<string, { label: string; src: string }[]>; date?: string }
 export interface ExportFile { name: string; mime: string; data: string | Uint8Array }
 /** post: this file is a page/drawing that an environment can turn into a PDF or PNG (browser print / headless Chromium). */
 export interface Exporter { id: string; label: string; description: string; uses: string[]; ext: string; post?: 'pdf' | 'png'; furnitureOption?: boolean; run(home: Home, o: ExportOptions): ExportFile[] }
@@ -38,6 +39,9 @@ export const EXPORTERS: Exporter[] = [
   { id: 'box-labels', label: 'Box labels (page)', ext: 'html', post: 'pdf', uses: ['movers', 'renters', 'storage'],
     description: 'Large printable room labels with a mini plan marking where each room is, to tape on doors and boxes.',
     run: (h, o) => text(`${slug(h.name)}-box-labels.html`, 'text/html', boxLabelsHtml(h, o)) },
+  { id: 'comparison-sheet', label: 'Layout comparison (page)', ext: 'html', post: 'pdf', uses: ['buying decisions', 'renters', 'families', 'movers'],
+    description: 'Saved layouts side by side: product cards with listed dimensions and their sources, room plan, renders, fit verdicts, tightest clearance and what is still unverified. Includes product photos: personal use.',
+    run: (h, o) => text(`${slug(h.name)}-comparison.html`, 'text/html', buildComparisonHtml(h, { layouts: o.layouts, room: o.room, title: o.title, preparedBy: o.preparedBy, assets: o.assets, renders: o.renders, date: o.date })) },
   { id: 'plan-svg', label: 'Plan drawing (SVG)', ext: 'svg', post: 'png', furnitureOption: true, uses: ['marketing', 'web', 'designers', 'presentations'],
     description: 'Vector floor plan. Edit in Figma/Illustrator/Inkscape or drop into a website.',
     run: (h, o) => text(`${slug(h.name)}-plan.svg`, 'image/svg+xml', planSvg(h, { furniture: o.furniture, items: 'names', dims: o.dims, background: '#ffffff', scale: o.scale }).svg) },
@@ -71,5 +75,6 @@ export function runExport(home: Home, id: string, o: ExportOptions = {}): Export
   const e = getExporter(id); if (!e) throw new Error(`unknown export "${id}". Available: ${EXPORTERS.map(x => x.id).join(', ')}`);
   return e.run(home, o);
 }
+export { buildComparisonHtml, changedRooms } from './comparison';
 export { toUsdz, toIfc, buildSheetHtml, buildMoverSheetHtml, planSvg, toGlb, toObj, toDxf, csvRooms, csvOpenings, csvInventory, csvQuestions };
 export type { SheetOptions } from './sheet';

@@ -219,7 +219,7 @@ Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at t
 - Layout switcher in the web app.
 - **Accept:** the three bed options exist as layouts in one `home.json`; `render_view {preset:"doorway:junie", layout:"dino_east"}` returns a PNG with no app chrome and no agent-supplied coordinates; `resolve_view` places every `doorway` camera inside its room polygon for all rooms of the three homes; `compare_layouts` returns a different tightest clearance for each layout.
 
-### Phase 3: comparison sheet (about 2 days)
+### Phase 3: comparison sheet (about 2 days) — DONE
 - `comparison-sheet` exporter: one column per layout with product card (hero image, title, price, link, dimensions with source badges), room plan crop from `planSvg` (new `highlight` and thumbnail-in-footprint options), one or two renders, verdict rows from `compare_layouts`, "unverified" list, rights footer. HTML, PDF, PNG through the existing `post` step.
 - **Accept:** one `export` call reproduces the hand-made `beds.png` comparison from `home.json` alone, with the product photo on it; changing a wall length and re-exporting changes the verdict text; no geometry is typed into the exporter.
 - At this point the end-to-end flow works with the current plain 3D look.

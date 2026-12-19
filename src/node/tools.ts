@@ -80,12 +80,17 @@ export const TOOLS: Tool[] = [
       post: z.enum(['pdf', 'png']).optional().describe('turn a page or drawing into PDF/PNG with headless Chromium'),
       furniture: z.boolean().optional(), address: z.string().optional(), title: z.string().optional(), preparedBy: z.string().optional(),
       dims: z.boolean().default(true), scale: z.number().optional(),
+      layouts: z.array(z.string()).optional().describe('comparison-sheet: layouts to compare (default all)'),
+      room: z.string().optional().describe('comparison-sheet: the room (default: the one whose furniture differs)'),
+      renders: z.array(z.string()).optional().describe('comparison-sheet: view presets per layout, {room} is filled in. Default ["doorway:{room}"]; [] for none'),
     }),
-    description: 'Export the home: listing sheet, move plan, box labels, plan SVG/DXF, 3D models (GLB, OBJ, USDZ, IFC), shareable viewer, CSVs, JSON. Sanitised unless asked: no photos, notes or address, and no furniture without furniture:true. id "list" describes every format.',
+    description: 'Export the home: comparison-sheet (saved layouts side by side with product photos, renders and verdicts), listing sheet, move plan, box labels, plan SVG/DXF, 3D models (GLB, OBJ, USDZ, IFC), shareable viewer, CSVs, JSON. Sanitised unless asked: no photos, notes or address, and no furniture without furniture:true. id "list" describes every format.',
     run: async (dir, a) => {
       if (a.id === 'list') return { ok: true, message: `${EXPORTERS.length} formats`, data: EXPORTERS.map(e => ({ id: e.id, label: e.label, file: e.ext + (e.post ? ` (+ post:${e.post})` : ''), for: e.uses, about: e.description })) };
-      const files = await exportFiles(dir, a.id, a.out, { furniture: a.furniture, address: a.address, title: a.title, preparedBy: a.preparedBy, dims: a.dims, scale: a.scale }, a.post);
-      return { ok: true, message: `exported ${a.id}`, files, data: { includes: { furniture: !!a.furniture || ['mover-sheet', 'csv-inventory', 'home-json'].includes(a.id), address: !!a.address, photos: false, notes: a.id === 'home-json' } } };
+      const extra: Partial<Awaited<ReturnType<typeof comparisonInputs>>> = a.id === 'comparison-sheet' ? await comparisonInputs(dir, a) : {};
+      const files = await exportFiles(dir, a.id, a.out, { furniture: a.furniture, address: a.address, title: a.title, preparedBy: a.preparedBy, dims: a.dims, scale: a.scale, ...extra }, a.post);
+      const photos = a.id === 'comparison-sheet' && Object.keys(extra.assets ?? {}).length > 0;
+      return { ok: true, message: `exported ${a.id}`, files, images: a.post === 'png' ? files : undefined, data: { includes: { furniture: !!a.furniture || ['mover-sheet', 'csv-inventory', 'home-json', 'comparison-sheet'].includes(a.id), address: !!a.address, photos, notes: a.id === 'home-json' }, ...(photos && { note: 'contains product photos: personal use, do not publish' }) } };
     },
   }),
 ];
@@ -117,6 +122,29 @@ TOOLS.push(
     run: async (dir, a) => { const { assetFile } = await import('./assets'); const f = assetFile(dir, a.id); return { ok: true, message: a.id, files: [f.file], images: [f.file] }; },
   }),
 );
+
+/** Product photos (as data: URIs) and per-layout renders for the comparison sheet. Everything stays on this computer. */
+async function comparisonInputs(dir: string, a: { layouts?: string[]; room?: string; renders?: string[] }) {
+  const { changedRooms } = await import('../export');
+  const { readFileSync, mkdtempSync, rmSync } = await import('node:fs'); const { tmpdir } = await import('node:os');
+  const home = loadHome(dir), ids = a.layouts ?? home.layouts.map(l => l.id);
+  const room = a.room ?? (changedRooms(home, ids).length === 1 ? changedRooms(home, ids)[0] : undefined);
+  const assets: Record<string, string> = {};
+  const used = new Set(ids.flatMap(id => withLayout(home, id).placements).flatMap(p => home.items.find(i => i.id === p.item)?.product?.images.map(im => im.asset) ?? []));
+  for (const x of home.assets) if (used.has(x.id) && x.file) { try { assets[x.id] = `data:${x.mime};base64,${readFileSync(join(dir, x.file)).toString('base64')}`; } catch { /* missing file: card shows without photo */ } }
+  const presets = (a.renders ?? (room ? ['doorway:{room}'] : ['orbit'])).map(p => p.replace('{room}', room ?? ''));
+  const renders: Record<string, { label: string; src: string }[]> = {};
+  if (presets.length) {
+    const tmp = mkdtempSync(join(tmpdir(), 'op-sheet-'));
+    try {
+      const jobs = ids.flatMap((id, i) => presets.map((preset, k) => { const h = withLayout(home, id); return { id, label: resolveView(h, { preset }).note, spec: { home: h, camera: resolveView(h, { preset }), width: 900, height: 600, fitColors: false }, out: join(tmp, `${i}-${k}.png`) }; }));
+      const { renderSnapshots } = await import('./snapshot');
+      await renderSnapshots(jobs, 2);
+      for (const j of jobs) (renders[j.id] ??= []).push({ label: j.label, src: `data:image/png;base64,${readFileSync(j.out).toString('base64')}` });
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  }
+  return { layouts: ids, room, assets, renders, date: new Date().toISOString().slice(0, 10) };
+}
 
 export const getTool = (name: string) => TOOLS.find(t => t.name === name);
 

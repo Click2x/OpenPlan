@@ -58,6 +58,8 @@ export interface LayoutSummary {
   doorPassage: { item: string; fits: boolean; door?: string; margin?: number }[];
   floorUsedPct?: number;
   problems: number; warnings: number;
+  /** Every fit issue counted above (and info notes), for the room and its pieces. */
+  issues: { severity: 'bad' | 'warn' | 'info'; code: string; message: string }[];
   /** Numbers the verdicts rest on that are not measured. */
   unverified: string[];
 }
@@ -70,7 +72,8 @@ export function compareLayouts(h: Home, a: z.infer<typeof COMPARE_LAYOUTS>): Lay
     const inRoom = (r: string) => !a.room || r === a.room;
     const pls = home.placements.filter(p => inRoom(p.room));
     const pieces = pls.map(p => { const it = itemOf(home, p); const r = fit.placements[p.id]; return { placement: p.id, item: p.item, name: it?.name ?? p.item, room: p.room, status: r?.status ?? 'ok', issues: (r?.issues ?? []).map(i => i.message) }; });
-    const walkways = fit.walkways.filter(w => inRoom(w.room)).map(w => ({ from: w.from, to: w.to, width: Math.round(w.width * 10) / 10 }));
+    const doorName = (room: string, id: string) => { const op = home.rooms.find(r => r.id === room)?.openings.find(o => o.id === id); return op?.label ?? id; };
+    const walkways = fit.walkways.filter(w => inRoom(w.room)).map(w => ({ from: doorName(w.room, w.from), to: doorName(w.room, w.to), width: Math.round(w.width * 10) / 10 }));
     const gaps = fit.issues.filter(i => ['narrow-gap', 'walkway-narrow', 'access-narrow'].includes(i.code) && i.margin !== undefined && (!a.room || i.subjects.some(s => s === a.room || pls.some(p => p.id === s))));
     const cands = [...walkways.map(w => ({ inches: w.width, what: `walkway ${w.from} → ${w.to}` })), ...gaps.map(i => ({ inches: Math.round(i.margin! * 10) / 10, what: i.message }))];
     const tightest = cands.sort((x, y) => x.inches - y.inches)[0];
@@ -83,6 +86,6 @@ export function compareLayouts(h: Home, a: z.infer<typeof COMPARE_LAYOUTS>): Lay
       if (it.source && (it.source.conf ?? 1) < 1 && !it.parts.some(q => q.source)) unverified.push(`${it.name}: ${it.source.src} dimensions`); }
     for (const rg of hg.rooms.filter(r => inRoom(r.room.id))) { const w = weakEdges(rg); if (w.length) unverified.push(`${rg.room.name} walls ${w.map(e => e.id).join(', ')} not measured`); }
     const issues = fit.issues.filter(i => i.subjects.some(s => pls.some(p => p.id === s)) || (a.room && i.subjects.includes(a.room)));
-    return { id, name: h.layouts.find(x => x.id === id)?.name ?? id, pieces, tightest, walkways, doorPassage, floorUsedPct, problems: issues.filter(i => i.severity === 'bad').length, warnings: issues.filter(i => i.severity === 'warn').length, unverified: [...new Set(unverified)] };
+    return { id, name: h.layouts.find(x => x.id === id)?.name ?? id, pieces, tightest, walkways, doorPassage, floorUsedPct, problems: issues.filter(i => i.severity === 'bad').length, warnings: issues.filter(i => i.severity === 'warn').length, issues: issues.map(i => ({ severity: i.severity as 'bad' | 'warn' | 'info', code: i.code, message: i.message })), unverified: [...new Set(unverified)] };
   });
 }

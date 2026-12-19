@@ -1,5 +1,5 @@
 import type { Home } from '../core';
-import { closetWallQuads, fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, obstaclePoly, bbox, centroid, v, type V } from '../core';
+import { closetWallQuads, fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, obstaclePoly, bbox, centroid, v, type V } from '../core';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 export const ftin = (inches: number) => { const t = Math.round(inches); const f = Math.floor(t / 12); const i = t - f * 12; return i ? `${f}′ ${i}″` : `${f}′`; };
@@ -10,6 +10,16 @@ export interface PlanSvgOptions {
   roomIds?: string[]; furniture?: boolean; items?: 'names' | 'numbers' | 'none'; dims?: boolean; roomLabels?: boolean;
   status?: Record<string, 'ok' | 'warn' | 'bad'>; background?: string; pad?: number;
   /** print to scale: 48 means 1/4 in = 1 ft (1:48). Sets physical width/height so it prints true size. */ scale?: number;
+  /** fill furniture with its own colour (part or item colour) instead of neutral grey */ colors?: boolean;
+  /** placement ids drawn with a dark outline */ highlight?: string[];
+  /** placement id -> image drawn faintly inside the footprint. Only the comparison sheet passes these. */ images?: Record<string, PlanImage>;
+}
+/** An image (usually a data: URI) with its pixel size and an optional crop in 0..1 fractions. */
+export interface PlanImage { href: string; w: number; h: number; crop?: { x: number; y: number; w: number; h: number } }
+/** The image as an SVG fragment filling the box (x, y, w, h), cropped and centred. */
+export function imageSvg(im: PlanImage, x: number, y: number, w: number, h: number, fit: 'slice' | 'meet', extra = '') {
+  const c = im.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${+(c.x * im.w).toFixed(1)} ${+(c.y * im.h).toFixed(1)} ${+(c.w * im.w).toFixed(1)} ${+(c.h * im.h).toFixed(1)}" preserveAspectRatio="xMidYMid ${fit}"${extra}><image href="${esc(im.href)}" width="${im.w}" height="${im.h}"/></svg>`;
 }
 export interface PlanSvg { svg: string; viewBox: string; numbering: { n: number; placement: string }[] }
 
@@ -27,7 +37,7 @@ export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
     out.push(`<path d="${path(w)}" fill="#fbf9f3"/>`);
     if (o.roomLabels !== false) out.push(`<text x="${c.x}" y="${-c.y - 1}" text-anchor="middle" font-size="9" font-weight="600" fill="#3a372f">${esc(rg.room.name)}</text><text x="${c.x}" y="${-c.y + 9}" text-anchor="middle" font-size="7" fill="#7a7568">${L(bb.x1 - bb.x0)} × ${L(bb.y1 - bb.y0)}${rg.poly.length > 4 ? ' (irregular)' : ''}</text>`);
   }
-  for (const q of closetWallQuads(hg)) out.push(`<path d="${path(q)}" fill="#2b2924"/>`);
+  for (const q of closetWallQuads(hg, o.roomIds)) out.push(`<path d="${path(q)}" fill="#2b2924"/>`);
   for (const op of hg.openings.filter(x => rooms.some(r => r.room.id === x.room))) {
     const rg = hg.byId.get(op.room)!, a = toWorld(hg, op.room, op.a), c = toWorld(hg, op.room, op.b), n = vecToWorld(hg, op.room, op.nOut), t = rg.thickness;
     const A = v(a.x + n.x * t / 2, a.y + n.y * t / 2), B = v(c.x + n.x * t / 2, c.y + n.y * t / 2);
@@ -40,8 +50,16 @@ export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
     for (const pl of home.placements) {
       const it = itemOf(home, pl); if (!it || !rooms.some(r => r.room.id === pl.room)) continue;
       const parts = footprint(it, pl).map(q => polyToWorld(hg, pl.room, q)), c = centroid(parts.flat());
-      const fill = o.status ? STATUS[o.status[pl.id] ?? 'ok'] : '#d9d3c4';
-      for (const q of parts) out.push(`<path d="${path(q)}" fill="${fill}" fill-opacity="${o.status ? 0.75 : 1}" stroke="#6b6757" stroke-width=".5"/>`);
+      const src = partsOf(it, pl.variant), hl = o.highlight?.includes(pl.id);
+      parts.forEach((q, k) => {
+        const fill = o.status ? STATUS[o.status[pl.id] ?? 'ok'] : o.colors ? (src[k]?.color ?? it.color ?? '#c9c2b0') : '#d9d3c4';
+        out.push(`<path d="${path(q)}" fill="${fill}" fill-opacity="${o.status ? 0.75 : o.colors ? 0.55 : 1}" stroke="${hl ? '#26241f' : '#6b6757'}" stroke-width="${hl ? 1.2 : 0.5}"/>`);
+      });
+      const img = o.images?.[pl.id];
+      if (img) {
+        const bb = bbox(parts.flat()), id = `clip_${pl.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+        out.push(`<clipPath id="${id}">${parts.map(q => `<path d="${path(q)}"/>`).join('')}</clipPath><g opacity=".35" clip-path="url(#${id})">${imageSvg(img, bb.x0, -bb.y1, bb.x1 - bb.x0, bb.y1 - bb.y0, 'slice')}</g>`);
+      }
       if (o.items === 'numbers') { n++; numbering.push({ n, placement: pl.id }); out.push(`<circle cx="${c.x}" cy="${-c.y}" r="5.5" fill="#26241f"/><text x="${c.x}" y="${-c.y + 2.4}" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">${n}</text>`); }
       else if (o.items !== 'none') out.push(`<text x="${c.x}" y="${-c.y + 2}" text-anchor="middle" font-size="5.5" fill="#3a372f">${esc(it.name)}</text>`);
     }
@@ -55,7 +73,9 @@ export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
   const sx = b.x0 - pad + 8, sy = -(b.y0 - pad + 10);
   out.push(`<path d="M${sx},${sy}h${sys === 'metric' ? 39.37 : 60}" stroke="#2b2924" stroke-width="1.5"/><text x="${sx}" y="${sy - 3}" font-size="6" fill="#2b2924">${sys === 'metric' ? '1 m' : '5′'}</text>`);
   const nAng = (home.north ?? 90) - 90;
-  out.push(`<g transform="translate(${b.x1 + pad - 14} ${-(b.y1 + pad - 16)}) rotate(${-nAng})"><path d="M0,-9L4,5L0,2L-4,5Z" fill="#2b2924"/><text y="-12" text-anchor="middle" font-size="7" font-weight="700">N</text></g>`);
+  // tight crops (comparison sheet) have no room above the plan: put the arrow in the right margin instead of on the wall
+  const [nx, ny] = pad >= 30 ? [b.x1 + pad - 14, -(b.y1 + pad - 16)] : [b.x1 + pad / 2 + 1, -b.y1 + 14];
+  out.push(`<g transform="translate(${nx} ${ny}) rotate(${-nAng})"><path d="M0,-9L4,5L0,2L-4,5Z" fill="#2b2924"/><text y="-12" text-anchor="middle" font-size="7" font-weight="700">N</text></g>`);
   const viewBox = `${b.x0 - pad} ${-(b.y1 + pad)} ${b.x1 - b.x0 + pad * 2} ${b.y1 - b.y0 + pad * 2}`;
   const bg = o.background ? `<rect x="${b.x0 - pad}" y="${-(b.y1 + pad)}" width="${b.x1 - b.x0 + pad * 2}" height="${b.y1 - b.y0 + pad * 2}" fill="${o.background}"/>` : '';
   const vw = b.x1 - b.x0 + pad * 2, vh = b.y1 - b.y0 + pad * 2;
