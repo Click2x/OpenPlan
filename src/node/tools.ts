@@ -8,7 +8,15 @@ import { summarize } from '../core';
 import { EXPORTERS } from '../export';
 import { loadHome, undo } from './store';
 import { exportFiles } from './exportFiles';
-import { resolveView, withLayout, type Home } from '../core';
+import { resolveView, withLayout, assetsForPlacements, itemDisplay, type Home } from '../core';
+import { readFileSync as readF } from 'node:fs';
+
+/** Product photos the 3D view of these placements needs, as data: URIs (read from the home's assets/, never fetched). */
+function photoUris(dir: string, home: Home): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const id of assetsForPlacements(home, home.placements)) { const x = home.assets.find(a => a.id === id); if (x?.file) try { out[id] = `data:${x.mime};base64,${readF(join(dir, x.file)).toString('base64')}`; } catch { /* missing file: drawn without the photo */ } }
+  return out;
+}
 
 export interface ToolResult { ok: boolean; message: string; data?: unknown; files?: string[]; images?: string[] }
 export interface Tool<A extends z.ZodType = z.ZodType> { name: string; description: string; args: A; readOnly?: boolean; run(dir: string, args: z.infer<A>): Promise<ToolResult> }
@@ -49,6 +57,7 @@ export const TOOLS: Tool[] = [
       width: z.number().int().min(200).max(4000).default(1400), height: z.number().int().min(200).max(4000).default(860),
       scale: z.number().int().min(1).max(3).default(1).describe('pixel density; 2 for print-quality images'),
       fitColors: z.boolean().default(true).describe('mark pieces that do not fit cleanly: amber or red outline on the floor and on their chip (furniture keeps its own colours)'),
+      photos: z.boolean().default(true).describe('draw imported product photos (cutouts standing in the room, or cards); these images are for your household only'),
       labels: z.boolean().optional().describe('name and W x D x H chips over the furniture in view; default on for room views, off for whole-home views'),
     }),
     description: 'Render the home to PNG so you can look at your own work. Name a preset (doorway:<room> to stand in a door, corner:<room>, top:<room>, iso:<room>, elevation:<room>/<edge> for one wall, orbit, top, plan) or a saved view; add target (a placement) to aim at it and layout to show a saved arrangement. No coordinates needed. Batch with views:[...]. Over MCP the images are attached.',
@@ -67,8 +76,9 @@ export const TOOLS: Tool[] = [
         const out = v.out ?? join(dir, 'snapshots', `${name}.png`);
         if (v.preset === 'plan') { files.push(...await exportFiles(dir, 'plan-svg', resolve(out), { furniture: true, dims: true }, 'png', home)); notes.push(`${name}: plan drawing`); continue; }
         const camera = resolveView(home, v);
-        notes.push(`${name}: ${camera.note}; sees ${camera.visible.join(', ') || 'no furniture'}`);
-        jobs.push({ spec: { home, camera, width: a.width, height: a.height, fitColors: a.fitColors, labels: a.labels ?? !!camera.room }, out });
+        const shown = camera.visible.map(pid => { const pl = home.placements.find(q => q.id === pid), it = pl && home.items.find(i => i.id === pl.item); if (!it?.product || !a.photos) return ''; const dsp = itemDisplay(home, it, pl!.variant); return dsp.mode === 'proxy' && !dsp.reason ? '' : `${pid} as ${dsp.mode}${dsp.reason ? ` (${dsp.reason})` : ''}`; }).filter(Boolean);
+        notes.push(`${name}: ${camera.note}; sees ${camera.visible.join(', ') || 'no furniture'}${shown.length ? `; photos: ${shown.join('; ')}` : ''}`);
+        jobs.push({ spec: { home, camera, width: a.width, height: a.height, fitColors: a.fitColors, labels: a.labels ?? !!camera.room, ...(a.photos && { assets: photoUris(dir, home) }) }, out });
       }
       if (jobs.length) { const { renderSnapshots } = await import('./snapshot'); files.push(...await renderSnapshots(jobs, a.scale)); }
       return { ok: true, message: `${files.length} view(s) rendered`, files, images: files, data: notes };
@@ -98,6 +108,20 @@ export const TOOLS: Tool[] = [
 ];
 
 TOOLS.push(
+  tool({
+    name: 'cutout_image',
+    args: z.object({
+      asset: z.string().describe('the imported photo'), item: z.string().optional().describe('product to attach the cutout to (its image entry, crop and colour)'),
+      crop: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional().describe('fractions 0..1; defaults to the crop on the item\'s image'),
+      tolerance: z.number().min(2).max(80).default(28).describe('how far from pure white still counts as background (0-255)'),
+      setColor: z.boolean().default(true).describe('colour the item\'s boxes with the photo\'s dominant colour'),
+    }),
+    description: 'Remove the white background from a product photo (flood fill from the edges), trim it and save it as a new asset. With item, the cutout becomes that product\'s billboard: it stands in the room at the listed width and height. If the photo is not a straight-on view (its shape differs from the listed width:height by more than 10%) it is shown as a card instead, and the reason is returned. Busy backgrounds do not work: ask for a photo on white or a transparent PNG.',
+    run: async (dir, a) => {
+      const { cutoutImage } = await import('./cutout'); const r = await cutoutImage(dir, a);
+      return { ok: true, message: `cutout ${r.id}: ${r.w} × ${r.h} px, ${Math.round(r.background * 100)}% background removed, dominant colour ${r.color}${r.display ? `; shows as ${r.display.mode}${r.display.reason ? ` (${r.display.reason})` : ''}` : ''}`, data: r };
+    },
+  }),
   tool({
     name: 'import_image',
     args: z.object({
@@ -139,7 +163,7 @@ async function comparisonInputs(dir: string, a: { layouts?: string[]; room?: str
   if (presets.length) {
     const tmp = mkdtempSync(join(tmpdir(), 'op-sheet-'));
     try {
-      const jobs = ids.flatMap((id, i) => presets.map((preset, k) => { const h = withLayout(home, id); return { id, label: resolveView(h, { preset }).note, spec: { home: h, camera: resolveView(h, { preset }), width: 900, height: 600, fitColors: true, labels: true }, out: join(tmp, `${i}-${k}.png`) }; }));
+      const jobs = ids.flatMap((id, i) => presets.map((preset, k) => { const h = withLayout(home, id); return { id, label: resolveView(h, { preset }).note, spec: { home: h, camera: resolveView(h, { preset }), width: 900, height: 600, fitColors: true, labels: true, assets: photoUris(dir, h) }, out: join(tmp, `${i}-${k}.png`) }; }));
       const { renderSnapshots } = await import('./snapshot');
       await renderSnapshots(jobs, 2);
       for (const j of jobs) (renders[j.id] ??= []).push({ label: j.label, src: `data:image/png;base64,${readFileSync(j.out).toString('base64')}` });

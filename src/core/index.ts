@@ -18,3 +18,4 @@ export * from './closetWalls';
 export * from './verbArgs';
 export * from './views';
 export * from './layouts';
+export * from './display';

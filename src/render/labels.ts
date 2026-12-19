@@ -10,7 +10,7 @@ const RING = { warn: '#e8b24a', bad: '#d6564e' } as const;
 const n1 = (x: number) => `${+x.toFixed(1)}`;
 
 /** Add a chip above each listed placement (all when `only` is omitted) and a coloured outline on the floor under any that do not fit cleanly. */
-export function addLabels(group: THREE.Group, home: Home, hg: HomeG, o: { only?: string[]; status?: Record<string, 'ok' | 'warn' | 'bad'>; chips?: boolean } = {}) {
+export function addLabels(group: THREE.Group, home: Home, hg: HomeG, o: { only?: string[]; status?: Record<string, 'ok' | 'warn' | 'bad'>; chips?: boolean; /** placement id -> height a chip must clear (a photo card) */ lift?: Record<string, number> } = {}) {
   for (const pl of home.placements) {
     if (o.only && !o.only.includes(pl.id)) continue;
     const it = itemOf(home, pl); if (!it || !hg.byId.has(pl.room)) continue;
@@ -20,7 +20,7 @@ export function addLabels(group: THREE.Group, home: Home, hg: HomeG, o: { only?:
     if (o.chips !== false && typeof document !== 'undefined') {
       const el = document.createElement('div'); el.className = `op-chip ${st}`;
       el.textContent = it.name; const s = document.createElement('small'); s.textContent = `${n1(bb.w)} × ${n1(bb.d)} × ${n1(top)} in`; el.appendChild(s);
-      const obj = new CSS2DObject(el); obj.position.set(cx, top + 6, -cy); obj.center.set(0.5, 1); group.add(obj);
+      const obj = new CSS2DObject(el); obj.position.set(cx, Math.max(top + 6, (o.lift?.[pl.id] ?? 0) + 3), -cy); obj.center.set(0.5, 1); group.add(obj);
     }
     if (st !== 'ok') for (const q of polys) {
       const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(q.map(p => new THREE.Vector3(p.x, 0.3, -p.y))), new THREE.LineBasicMaterial({ color: RING[st] }));

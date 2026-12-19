@@ -34,13 +34,13 @@ export function sniffImage(b: Buffer): { mime: Mime; w: number; h: number } | un
 export interface ImportResult { id: string; existed: boolean; file: string; mime: Mime; w: number; h: number }
 
 /** Store bytes as an asset and record it in home.json through the register_asset verb. */
-export function importBytes(dir: string, b: Buffer, o: { origin?: 'user-upload' | 'user-fetch'; sourceUrl?: string; note?: string } = {}): ImportResult {
+export function importBytes(dir: string, b: Buffer, o: { origin?: 'user-upload' | 'user-fetch' | 'derived'; sourceUrl?: string; note?: string; derivedFrom?: string } = {}): ImportResult {
   if (b.length > MAX_IMAGE_BYTES) throw new Error(`image is ${(b.length / 1048576).toFixed(1)} MB; the limit is 15 MB`);
   const info = sniffImage(b); if (!info) throw new Error('not a PNG, JPEG or WebP image (SVG and other formats are not accepted)');
   const sha256 = createHash('sha256').update(b).digest('hex');
   const name = sha256.slice(0, 16) + EXT[info.mime], file = join(dir, 'assets', name);
   if (!existsSync(file)) { mkdirSync(join(dir, 'assets'), { recursive: true }); writeFileSync(file, b); }
-  const r = runVerb(dir, 'register_asset', { file: `assets/${name}`, mime: info.mime, w: info.w, h: info.h, bytes: b.length, sha256, origin: o.origin ?? 'user-upload', ...(o.sourceUrl && { sourceUrl: o.sourceUrl }), ...(o.note && { note: o.note }) });
+  const r = runVerb(dir, 'register_asset', { file: `assets/${name}`, mime: info.mime, w: info.w, h: info.h, bytes: b.length, sha256, origin: o.origin ?? 'user-upload', ...(o.sourceUrl && { sourceUrl: o.sourceUrl }), ...(o.note && { note: o.note }), ...(o.derivedFrom && { derivedFrom: o.derivedFrom }) });
   if (!r.ok) throw new Error(r.message);
   const d = r.data as { id: string; existed: boolean };
   return { ...d, file, mime: info.mime, w: info.w, h: info.h };

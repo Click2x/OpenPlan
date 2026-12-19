@@ -231,7 +231,9 @@ Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at t
 - Everything in section 8, in this order: colour pipeline and environment, shadows and window lights, AO composer, rounded furniture and trim, floor and wall materials, labels and dimension lines, `iso` / `elevation` / `top` cameras.
 - **Accept:** side-by-side before/after renders of the doorway view reviewed by Bryant; live orbit stays at 30 fps or better on an integrated GPU for `demo-rental`; a doorway snapshot under SwiftShader finishes in under 15 s; furniture casts a visible shadow on the floor (pixel probe test).
 
-### Phase 5: product imagery in 3D and on the plan (about 3 days)
+### Phase 5: product imagery in 3D and on the plan (about 3 days) — DONE
+- Done: `core/display.ts` decides billboard / card / proxy with the reason; billboards (alpha-tested, camera-facing, shaped shadow through a custom depth material, faint true-size volume behind); cards for non-straight-on photos and for photos without a cutout; photos on a box face (`Part.face`); `cutout_image` tool (flood fill from the edges in Chromium's canvas, soft edge, trim, dominant colour preferring a coloured area); live view serves photos from `/api/asset/<id>`; snapshots get data URIs. Tests: mode rules, cutout size and colour, billboard measured 80 x 37.5 in within 2 percent in an elevation, plain plan export has no images.
+- Not done: crop handle in the web app (the agent sets crops with `set_product_image`), product card in the plan margin with a leader line.
 - Texture loading through the asset resolver; `billboard`, `face` and card modes; crop handle; white-background cutout; dominant colour.
 - **Accept:** the daybed hero cutout stands in the room at 80 in wide and 37.5 in tall (measured in a `top` and an `elevation` render within 2 percent); a lifestyle photo with the wrong aspect ratio falls back to a card with the stated reason; the billboard casts a shaped shadow; a default `plan-svg` export still contains no product image.
 

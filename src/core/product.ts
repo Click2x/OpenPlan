@@ -25,6 +25,8 @@ export const ADD_PRODUCT = z.object({
 export const SET_PRODUCT_IMAGE = z.object({
   item: z.string(), asset: z.string(), role: ProductImage.shape.role, crop: Crop.optional(),
   face: z.object({ part: z.union([z.string(), z.number().int().min(0)]).describe('part name or index'), side: z.enum(['front', 'back', 'left', 'right', 'top']) }).optional(),
+  cutout: z.string().optional().describe('derived asset with the background removed (cutout_image sets this)'),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('colour for the boxes, e.g. the photo\'s dominant colour'),
 });
 export const REGISTER_ASSET = Asset.omit({ id: true, addedAt: true }).extend({ addedAt: z.string().optional() });
 
@@ -84,13 +86,15 @@ export function setProductImage(h: Home, a: z.infer<typeof SET_PRODUCT_IMAGE>): 
   const it = h.items.find(i => i.id === a.item); if (!it) throw new Error(`no item ${a.item}`);
   if (!h.assets.some(x => x.id === a.asset)) throw new Error(`no asset ${a.asset}; import it first (import_image)`);
   it.product ??= { dims: [], images: [] };
-  it.product.images = it.product.images.filter(i => i.asset !== a.asset).concat({ asset: a.asset, role: a.role, ...(a.crop && { crop: a.crop }) });
+  if (a.cutout && !h.assets.some(x => x.id === a.cutout)) throw new Error(`no asset ${a.cutout}`);
+  it.product.images = it.product.images.filter(i => i.asset !== a.asset).concat({ asset: a.asset, role: a.role, ...(a.crop && { crop: a.crop }), ...(a.cutout && { cutout: a.cutout }) });
+  if (a.color) { it.color = a.color; for (const p of it.parts) p.color = a.color; }
   if (a.face) {
     const p = typeof a.face.part === 'number' ? it.parts[a.face.part] : it.parts.find(q => q.name === a.face!.part);
     if (!p) throw new Error(`item ${a.item} has no part ${a.face.part} (parts: ${it.parts.map((q, i) => q.name ?? i).join(', ')})`);
     p.face = { side: a.face.side, image: a.asset, ...(a.crop && { crop: a.crop }) };
   }
-  return `${a.item}: ${a.role} image ${a.asset}${a.face ? ` on the ${a.face.side} of ${a.face.part}` : ''}`;
+  return `${a.item}: ${a.role} image ${a.asset}${a.cutout ? ` (cutout ${a.cutout})` : ''}${a.face ? ` on the ${a.face.side} of ${a.face.part}` : ''}${a.color ? `, colour ${a.color}` : ''}`;
 }
 
 /** Assets are keyed by content hash, so the same image added twice is one asset. */

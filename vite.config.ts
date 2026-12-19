@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { randomBytes } from 'node:crypto';
-import { watch } from 'node:fs';
+import { watch, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resolveDir, loadHome, runVerb, undo, homePath } from './src/node/store';
 
@@ -24,6 +24,11 @@ function homeApi(): Plugin {
         try {
           const url = (req.url ?? '/').split('?')[0];
           if (req.method === 'GET' && url === '/home') return json(res, 200, { home: loadHome(dir), dir });
+          if (req.method === 'GET' && url.startsWith('/asset/')) { // product photos for the live 3D view; local only, from the home's assets/
+            const { assetFile } = await server.ssrLoadModule('/src/node/assets.ts');
+            const { file, mime } = assetFile(dir, decodeURIComponent(url.slice(7)));
+            res.writeHead(200, { 'content-type': mime, 'cache-control': 'max-age=3600' }); res.end(readFileSync(file)); return;
+          }
           if (req.method === 'GET' && url === '/events') {
             res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
             res.write('retry: 1500\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return;

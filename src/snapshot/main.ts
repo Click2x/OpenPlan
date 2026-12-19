@@ -14,9 +14,10 @@ window.__render = async (s: SnapshotSpec) => {
   st.setSize(s.width, s.height);
   const c = s.camera;
   const status = s.fitColors ? Object.fromEntries(Object.entries(computeFit(home, hg, { quick: true }).placements).map(([k, r]) => [k, r.status])) : {};
-  const { bounds } = buildContent(st.content, home, hg, { cutaway: c.cutaway, ceilings: c.ceilings });
+  const { bounds, ready, cardTops } = buildContent(st.content, home, hg, { cutaway: c.cutaway, ceilings: c.ceilings, assets: s.assets });
+  await Promise.race([ready, new Promise(r => setTimeout(r, 8000))]); // product photos decoded before the frame is taken
   // fit status shows as a floor outline and the chip colour, so the furniture keeps its own colours
-  addLabels(st.content, home, hg, { only: c.visible, status, chips: !!s.labels });
+  addLabels(st.content, home, hg, { only: c.visible, status, chips: !!s.labels, lift: cardTops });
   st.frame(bounds, home.north);
   // an elevation is a measured drawing: no raking sun shadows across the wall
   if (c.preset?.startsWith('elevation')) st.sun.castShadow = false;

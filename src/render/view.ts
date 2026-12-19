@@ -6,7 +6,7 @@ import { createStage, buildContent, collisionSegs, orbitPose, eyePose, type Stag
 import { addLabels, CHIP_CSS, declutter } from './labels';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
-export interface ViewData { home: Home; hg: HomeG; status?: Record<string, 'ok' | 'warn' | 'bad'> }
+export interface ViewData { home: Home; hg: HomeG; status?: Record<string, 'ok' | 'warn' | 'bad'> ; /** asset id -> image URL for product photos */ assets?: Record<string, string> }
 export interface ViewHost { host: HTMLElement; hud?: HTMLElement; get: () => ViewData; active?: () => boolean }
 export type View = ReturnType<typeof createView>;
 
@@ -60,11 +60,11 @@ export function createView(h: ViewHost) {
 
   function update() {
     if (!started) init();
-    const { home, hg, status } = h.get();
+    const { home, hg, status, assets } = h.get();
     for (const el of Array.from(labels.domElement.children)) el.remove(); // CSS2DRenderer leaves removed chips in the DOM
-    let bounds; ({ blockers, bounds } = buildContent(st.content, home, hg, { cutaway: mode === 'walk' ? 0 : 54, ceilings: mode === 'walk' }));
+    let bounds, cardTops; ({ blockers, bounds, cardTops } = buildContent(st.content, home, hg, { cutaway: mode === 'walk' ? 0 : 54, ceilings: mode === 'walk', assets }));
     // fit status as chip colour and floor outline; furniture keeps its own colours
-    addLabels(st.content, home, hg, { status, chips: chipsOn });
+    addLabels(st.content, home, hg, { status, chips: chipsOn, lift: cardTops });
     st.frame(bounds, home.north);
     segs = collisionSegs(hg);
     resize();

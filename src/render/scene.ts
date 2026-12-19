@@ -7,6 +7,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { billboard, card, facePhoto } from './products';
+import { itemDisplay, itemOf, partsOf, footprint, type ItemDisplay } from '../core';
 import { buildModel3d, polyToWorld, toWorld, vecToWorld, bbox, add, mul, type V, type Home, type HomeG } from '../core';
 
 export const P3 = (p: V, y = 0) => new THREE.Vector3(p.x, y, -p.y);
@@ -103,6 +105,7 @@ const matFor = (kind: Kind, color: string, alpha = 1, side: THREE.Side = THREE.D
     roughness: kind === 'wall' || kind === 'ceiling' ? 0.95 : kind === 'furniture' ? 0.72 : kind === 'trim' ? 0.5 : 0.6 });
   mats.set(k, m); return m;
 };
+const ghostMat = (color: string) => { const k = `ghost|${color}`; let m = mats.get(k); if (!m) mats.set(k, m = new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false, roughness: 0.9 })); return m; };
 const kindOf = (group: string, name: string): Kind => group === 'Furniture' ? 'furniture' : name === 'floor' ? 'floor' : name === 'ceiling' ? 'ceiling' : name === 'window glass' ? 'glass' : name === 'door' ? 'door' : 'wall';
 
 /** A rectangle footprint as centre, size and turn, or null when the polygon is not a rectangle. */
@@ -113,12 +116,20 @@ function asRect(poly: V[]) {
   return { cx: (poly[0].x + poly[2].x) / 2, cy: (poly[0].y + poly[2].y) / 2, w: Math.hypot(e[0].x, e[0].y), d: Math.hypot(e[1].x, e[1].y), ang: Math.atan2(e[0].y, e[0].x) };
 }
 
-export interface ContentOpts { cutaway: number; ceilings: boolean; status?: Record<string, 'ok' | 'warn' | 'bad'>; /** 3.5 in baseboards along solid wall runs (default on) */ trim?: boolean }
+export interface ContentOpts { cutaway: number; ceilings: boolean; status?: Record<string, 'ok' | 'warn' | 'bad'>; /** 3.5 in baseboards along solid wall runs (default on) */ trim?: boolean;
+  /** asset id -> image URL. Product photos are drawn only for assets given here. */ assets?: Record<string, string> }
+export interface Content { blockers: V[][]; bounds: { x0: number; x1: number; y0: number; y1: number };
+  /** settles when every product image has loaded (or failed) */ ready: Promise<void>;
+  /** placement id -> height of the photo card above it, so labels can sit higher */ cardTops: Record<string, number>;
+  /** placement id -> how its product is shown, with the reason for any fallback */ displays: Record<string, ItemDisplay> }
 
 /** Replace the group's children with the home's meshes. Returns furniture footprints (world plan coords) for collision and the home's plan bounds. */
-export function buildContent(group: THREE.Group, home: Home, hg: HomeG, o: ContentOpts): { blockers: V[][]; bounds: { x0: number; x1: number; y0: number; y1: number } } {
+export function buildContent(group: THREE.Group, home: Home, hg: HomeG, o: ContentOpts): Content {
   while (group.children.length) { const c = group.children.pop()!; c.traverse(x => (x as THREE.Mesh).geometry?.dispose()); }
-  const blockers: V[][] = [];
+  const blockers: V[][] = [], pending: Promise<void>[] = [], cardTops: Record<string, number> = {}, displays: Record<string, ItemDisplay> = {};
+  const url = (id?: string) => id ? o.assets?.[id] : undefined;
+  for (const pl of home.placements) { const it = itemOf(home, pl); if (it?.product) displays[pl.id] = itemDisplay(home, it, pl.variant); }
+  const ghost = (pid?: string) => !!pid && displays[pid]?.mode === 'billboard' && !!url(displays[pid].asset);
   for (const p of buildModel3d(home, hg, { cutaway: o.cutaway, ceilings: o.ceilings }, o.status ?? {})) {
     const kind = kindOf(p.group, p.name), h = p.y1 - p.y0, flat = h < 1e-6;
     const r = kind === 'furniture' ? asRect(p.poly) : null;
@@ -133,11 +144,28 @@ export function buildContent(group: THREE.Group, home: Home, hg: HomeG, o: Conte
       mesh = new THREE.Mesh(geo, matFor(kind, p.color, p.alpha ?? 1, p.face === 'down' ? THREE.BackSide : THREE.DoubleSide));
       mesh.rotation.x = -Math.PI / 2; mesh.position.y = p.y0;
     }
-    mesh.castShadow = kind === 'wall' || kind === 'furniture' || kind === 'door';
+    if (ghost(p.placement)) mesh.material = ghostMat(p.color); // the photo stands in; the true-size volume stays as a faint outline
+    mesh.castShadow = (kind === 'wall' || kind === 'furniture' || kind === 'door') && !ghost(p.placement);
     mesh.receiveShadow = kind !== 'glass' && kind !== 'ceiling';
     mesh.name = p.name; mesh.userData = { kind, placement: p.placement };
     group.add(mesh);
     if (kind === 'furniture') blockers.push(p.poly);
+    // a straight-on photo on one face of this part
+    if (kind === 'furniture' && p.placement && p.partIndex !== undefined && !ghost(p.placement)) {
+      const pl = home.placements.find(q => q.id === p.placement)!, it = itemOf(home, pl), part = it && partsOf(it, pl.variant)[p.partIndex];
+      const f = part?.face, u = url(f?.image), a = f && home.assets.find(x => x.id === f.image);
+      if (f && u && a && it?.product?.display !== 'proxy') {
+        const ph = facePhoto(u, f.crop, (a.w * (f.crop?.w ?? 1)) / (a.h * (f.crop?.h ?? 1)), p.poly, p.y0, p.y1, f.side);
+        group.add(ph.mesh); pending.push(ph.ready);
+      }
+    }
+  }
+  for (const pl of home.placements) {
+    const d = displays[pl.id], u = url(d?.asset), it = itemOf(home, pl);
+    if (!d || !u || !it || !hg.byId.has(pl.room)) continue;
+    const pts = footprint(it, pl).flatMap(q => polyToWorld(hg, pl.room, q)), cx = pts.reduce((s, q) => s + q.x, 0) / pts.length, cy = pts.reduce((s, q) => s + q.y, 0) / pts.length;
+    if (d.mode === 'billboard') { const b = billboard(u, cx, cy, d.w, d.h); group.add(b.mesh); pending.push(b.ready); }
+    else if (d.mode === 'card') { const c = card(u, d.crop, d.aspect ?? 1, cx, cy, d.h + 3, d.w); group.add(c.obj); pending.push(c.ready); cardTops[pl.id] = c.top; }
   }
   if (o.trim !== false) for (const c of casings(hg)) {
     const y1 = o.cutaway ? Math.min(c.y1, o.cutaway) : c.y1; if (y1 <= c.y0) continue;
@@ -157,7 +185,7 @@ export function buildContent(group: THREE.Group, home: Home, hg: HomeG, o: Conte
     m.rotation.x = -Math.PI / 2; m.position.y = 0.015; m.receiveShadow = true; group.add(m);
   }
   const b = bbox(hg.rooms.flatMap(r => polyToWorld(hg, r.room.id, r.poly)));
-  return { blockers, bounds: b };
+  return { blockers, bounds: b, ready: Promise.all(pending).then(() => undefined), cardTops, displays };
 }
 
 /** Door and window casings on the room side: 2.5 in wide, 0.75 in proud; windows also get a stool under the glass. World plan coords. */
