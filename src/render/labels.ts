@@ -43,3 +43,17 @@ function ringGeometry(q: { x: number; y: number }[], w: number) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g;
 }
+
+/** Hide chips that would overlap one already shown (nearest the camera wins, by CSS2D z-index). Call after a labels render. */
+export function declutter(root: HTMLElement) {
+  const chips = Array.from(root.querySelectorAll<HTMLElement>('.op-chip'));
+  for (const c of chips) c.style.visibility = '';
+  const shown: DOMRect[] = [];
+  chips.sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0));
+  for (const c of chips) {
+    if (c.style.display === 'none') continue;
+    const r = c.getBoundingClientRect();
+    if (shown.some(o => r.left < o.right + 2 && r.right > o.left - 2 && r.top < o.bottom + 2 && r.bottom > o.top - 2)) c.style.visibility = 'hidden';
+    else shown.push(r);
+  }
+}

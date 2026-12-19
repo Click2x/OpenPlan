@@ -139,6 +139,11 @@ export function buildContent(group: THREE.Group, home: Home, hg: HomeG, o: Conte
     group.add(mesh);
     if (kind === 'furniture') blockers.push(p.poly);
   }
+  if (o.trim !== false) for (const c of casings(hg)) {
+    const y1 = o.cutaway ? Math.min(c.y1, o.cutaway) : c.y1; if (y1 <= c.y0) continue;
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(c.poly.map(x => new THREE.Vector2(x.x, x.y))), { depth: y1 - c.y0, bevelEnabled: false }), matFor('trim', '#fbfaf6'));
+    m.rotation.x = -Math.PI / 2; m.position.y = c.y0; m.castShadow = true; m.receiveShadow = true; m.userData = { kind: 'trim' }; group.add(m);
+  }
   if (o.trim !== false) for (const q of baseboards(hg)) {
     const shape = new THREE.Shape(q.map(x => new THREE.Vector2(x.x, x.y)));
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: Math.min(3.5, o.cutaway || 3.5), bevelEnabled: false }), matFor('trim', '#fbfaf6'));
@@ -153,6 +158,20 @@ export function buildContent(group: THREE.Group, home: Home, hg: HomeG, o: Conte
   }
   const b = bbox(hg.rooms.flatMap(r => polyToWorld(hg, r.room.id, r.poly)));
   return { blockers, bounds: b };
+}
+
+/** Door and window casings on the room side: 2.5 in wide, 0.75 in proud; windows also get a stool under the glass. World plan coords. */
+export function casings(hg: HomeG): { poly: V[]; y0: number; y1: number }[] {
+  const out: { poly: V[]; y0: number; y1: number }[] = [], W = 2.5, T = 0.75;
+  for (const op of hg.openings) {
+    if (op.op.kind === 'opening') continue;
+    const A = toWorld(hg, op.room, op.a), d = vecToWorld(hg, op.room, op.edge.dir), n = vecToWorld(hg, op.room, op.edge.nIn);
+    const rect = (s0: number, s1: number, t0: number, t1: number) => { const p = (s: number, t: number) => add(add(A, mul(d, s)), mul(n, t)); return [p(s0, t0), p(s1, t0), p(s1, t1), p(s0, t1)]; };
+    const top = op.sill + op.height, bot = op.op.kind === 'window' ? op.sill - W : 0;
+    out.push({ poly: rect(-W, 0, 0, T), y0: bot, y1: top + W }, { poly: rect(op.width, op.width + W, 0, T), y0: bot, y1: top + W }, { poly: rect(0, op.width, 0, T), y0: top, y1: top + W });
+    if (op.op.kind === 'window') out.push({ poly: rect(-W - 1, op.width + W + 1, 0, 1.75), y0: op.sill - 1, y1: op.sill }, { poly: rect(0, op.width, 0, T), y0: op.sill - W, y1: op.sill - 1 });
+  }
+  return out;
 }
 
 /** Baseboard footprints (0.6 in deep) along the inside of every wall, broken at doors and openings. World plan coords. */

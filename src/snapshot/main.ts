@@ -1,6 +1,6 @@
 // Headless snapshot page: one canvas, no app chrome. Node loads this bundle with page.setContent and calls window.__render.
 import { createStage, buildContent, cameraFor, clipPlanes } from '../render/scene';
-import { addLabels, CHIP_CSS } from '../render/labels';
+import { addLabels, CHIP_CSS, declutter } from '../render/labels';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { parseHome, buildHome, computeFit } from '../core';
 import type { SnapshotSpec } from '../render/spec';
@@ -37,5 +37,6 @@ window.__render = async (s: SnapshotSpec) => {
     if (dx || dy) el.style.translate = `${dx}px ${dy}px`;
     if (r.bottom < 0 || r.top > s.height || r.right < 0 || r.left > s.width) el.style.display = 'none'; // behind the camera or far off
   }
+  if (labels) declutter(labels.domElement);
   return { ok: true };
 };

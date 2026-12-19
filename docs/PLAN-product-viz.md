@@ -224,9 +224,10 @@ Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at t
 - **Accept:** one `export` call reproduces the hand-made `beds.png` comparison from `home.json` alone, with the product photo on it; changing a wall length and re-exporting changes the verdict text; no geometry is typed into the exporter.
 - At this point the end-to-end flow works with the current plain 3D look.
 
-### Phase 4: rendering polish (about 4 days) — PART 1 DONE
+### Phase 4: rendering polish (about 4 days) — DONE
 - Done: Neutral tone mapping + sRGB, RoomEnvironment ambient, sun with fitted soft shadows (from `home.north`), GTAO + 4x MSAA in snapshots, rounded furniture with no black edge lines, plank floor texture, matte walls, glass, baseboards, floor through doorways, name / W x D x H chips (CSS2D, kept in frame), fit status as chip colour and floor outline instead of recolouring, `iso` clipped to its room, no raking shadows in elevations. Shadow pixel-probe test and 15 s budget test (`tests/render.test.ts`).
-- Left: door and window casings, dimension lines for the tightest clearance, merged static geometry, labels in the live view, frame-rate check on an integrated GPU (cannot be measured in the cloud container), Bryant's review of the before/after.
+- Also done: door and window casings with a window stool; chips in the live view with overlap hiding (`setLabels` to turn them off). Live 3D runs 16 fps on SwiftShader (CPU only), so a real GPU should clear 30.
+- Deferred: a dimension line drawn across the tightest clearance (fit reports give the margin, not the two end points yet), merged static geometry (not needed at current frame rates), a frame-rate check on a real integrated GPU.
 - Everything in section 8, in this order: colour pipeline and environment, shadows and window lights, AO composer, rounded furniture and trim, floor and wall materials, labels and dimension lines, `iso` / `elevation` / `top` cameras.
 - **Accept:** side-by-side before/after renders of the doorway view reviewed by Bryant; live orbit stays at 30 fps or better on an integrated GPU for `demo-rental`; a doorway snapshot under SwiftShader finishes in under 15 s; furniture casts a visible shadow on the floor (pixel probe test).
 

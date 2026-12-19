@@ -3,6 +3,8 @@
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { polyToWorld, toWorld, vecToWorld, bbox, v, dot, sub, len, add, mul, type V, type Home, type HomeG } from '../core';
 import { createStage, buildContent, collisionSegs, orbitPose, eyePose, type Stage } from './scene';
+import { addLabels, CHIP_CSS, declutter } from './labels';
+import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 export interface ViewData { home: Home; hg: HomeG; status?: Record<string, 'ok' | 'warn' | 'bad'> }
 export interface ViewHost { host: HTMLElement; hud?: HTMLElement; get: () => ViewData; active?: () => boolean }
@@ -13,6 +15,7 @@ const RADIUS = 9;
 export function createView(h: ViewHost) {
   let st: Stage, orbit: OrbitControls, started = false;
   let mode: 'orbit' | 'walk' = 'orbit';
+  let labels!: CSS2DRenderer, chipsOn = true;
   const walk = { pos: v(0, 0), yaw: 0, pitch: 0, keys: new Set<string>() };
   let segs: [V, V][] = []; let blockers: V[][] = [];
   const active = () => h.active?.() ?? true;
@@ -20,6 +23,10 @@ export function createView(h: ViewHost) {
   function init() {
     st = createStage();
     h.host.appendChild(st.renderer.domElement);
+    // name and size chips over the furniture: same code as the headless snapshots
+    if (!document.getElementById('op-chip-css')) { const css = document.createElement('style'); css.id = 'op-chip-css'; css.textContent = CHIP_CSS; document.head.appendChild(css); }
+    if (getComputedStyle(h.host).position === 'static') h.host.style.position = 'relative';
+    labels = new CSS2DRenderer(); Object.assign(labels.domElement.style, { position: 'absolute', left: '0', top: '0', pointerEvents: 'none' }); h.host.appendChild(labels.domElement);
     orbit = new OrbitControls(st.camera, st.renderer.domElement); orbit.enableDamping = true;
     new ResizeObserver(resize).observe(h.host);
     const el = st.renderer.domElement; let dragLook: { x: number; y: number } | null = null;
@@ -37,23 +44,27 @@ export function createView(h: ViewHost) {
     });
     window.addEventListener('keydown', e => { if (mode === 'walk' && !(e.target instanceof HTMLInputElement)) { const k = e.key.toLowerCase(); if (k === 'q' || k === 'home') walk.pitch = 0; walk.keys.add(k); } });
     window.addEventListener('keyup', e => walk.keys.delete(e.key.toLowerCase()));
-    let last = performance.now();
+    let last = performance.now(), lastDeclutter = 0;
     const tick = (t: number) => {
       requestAnimationFrame(tick);
       if (!active()) { last = t; return; }
       const dt = Math.min(0.05, (t - last) / 1000); last = t;
       if (mode === 'walk') stepWalk(dt); else orbit.update();
-      st.render();
+      st.render(); labels.render(st.scene, st.camera);
+      if (t - lastDeclutter > 250) { lastDeclutter = t; declutter(labels.domElement); }
     };
     requestAnimationFrame(tick);
     started = true;
   }
-  function resize() { if (!started) return; const w = h.host.clientWidth, hh = h.host.clientHeight; if (!w) return; st.setSize(w, hh); }
+  function resize() { if (!started) return; const w = h.host.clientWidth, hh = h.host.clientHeight; if (!w) return; st.setSize(w, hh); labels.setSize(w, hh); }
 
   function update() {
     if (!started) init();
     const { home, hg, status } = h.get();
-    let bounds; ({ blockers, bounds } = buildContent(st.content, home, hg, { cutaway: mode === 'walk' ? 0 : 54, ceilings: mode === 'walk', status }));
+    for (const el of Array.from(labels.domElement.children)) el.remove(); // CSS2DRenderer leaves removed chips in the DOM
+    let bounds; ({ blockers, bounds } = buildContent(st.content, home, hg, { cutaway: mode === 'walk' ? 0 : 54, ceilings: mode === 'walk' }));
+    // fit status as chip colour and floor outline; furniture keeps its own colours
+    addLabels(st.content, home, hg, { status, chips: chipsOn });
     st.frame(bounds, home.north);
     segs = collisionSegs(hg);
     resize();
@@ -121,7 +132,9 @@ export function createView(h: ViewHost) {
   /** Put the walker at a world position (inches) facing a compass-style yaw (0 = north, positive turns left). */
   function setWalkPose(x: number, y: number, yawDeg: number, pitchDeg = 0) { walk.pos = v(x, y); walk.yaw = (yawDeg * Math.PI) / 180; walk.pitch = (pitchDeg * Math.PI) / 180; }
 
-  return { update, setMode, resizeNow: resize, teleport, setWalkPose };
+  /** show or hide the name and size chips */
+  function setLabels(on: boolean) { chipsOn = on; if (started) update(); }
+  return { update, setMode, resizeNow: resize, teleport, setWalkPose, setLabels };
 }
 
 function inPoly(p: V, q: V[]) { let ins = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const a = q[i], c = q[j]; if ((a.y > p.y) !== (c.y > p.y) && p.x < ((c.x - a.x) * (p.y - a.y)) / (c.y - a.y) + a.x) ins = !ins; } return ins; }
