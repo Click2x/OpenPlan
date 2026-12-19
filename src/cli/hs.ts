@@ -60,10 +60,12 @@ async function main() {
     fs.writeFileSync(api, JSON.stringify({ verbs: Object.fromEntries(VERBS.map(v => [v, VERB_ARGS[v] ? js(VERB_ARGS[v]) : { type: 'object', additionalProperties: true }])), readonly: [...READONLY], tools: Object.fromEntries(TOOLS.map(t => [t.name, { description: t.description, readOnly: !!t.readOnly, args: js(t.args) }])) }, null, 2));
     return out({ ok: true, files: [f, api] });
   }
-  if (cmd === 'export') { // hs export <id|list> [out] [--pdf|--png] [--furniture] [--address ..] [--title ..] [--by ..] [--no-dims] [--scale 48]
-    const valued = ['--address', '--title', '--by', '--scale'], flags: Record<string, string | true> = {}, pos: string[] = [];
+  if (cmd === 'export') { // hs export <id|list> [out] [--pdf|--png] [--furniture] [--address ..] [--title ..] [--by ..] [--no-dims] [--scale 48] [--layouts a,b] [--room r], or hs export '{json}'
+    if (rest[0]?.startsWith('{')) return tool('export', JSON.parse(rest[0]));
+    const valued = ['--address', '--title', '--by', '--scale', '--layouts', '--room'], flags: Record<string, string | true> = {}, pos: string[] = [];
     for (let i = 1; i < rest.length; i++) { if (valued.includes(rest[i])) flags[rest[i]] = rest[++i]; else if (rest[i].startsWith('--')) flags[rest[i]] = true; else pos.push(rest[i]); }
-    return tool('export', { id: rest[0] ?? 'list', out: pos[0], post: flags['--pdf'] ? 'pdf' : flags['--png'] ? 'png' : undefined, furniture: !!flags['--furniture'], address: flags['--address'], title: flags['--title'], preparedBy: flags['--by'], dims: !flags['--no-dims'], scale: flags['--scale'] ? Number(flags['--scale']) : undefined });
+    return tool('export', { id: rest[0] ?? 'list', out: pos[0], post: flags['--pdf'] ? 'pdf' : flags['--png'] ? 'png' : undefined, furniture: !!flags['--furniture'], address: flags['--address'], title: flags['--title'], preparedBy: flags['--by'], dims: !flags['--no-dims'], scale: flags['--scale'] ? Number(flags['--scale']) : undefined,
+      ...(typeof flags['--layouts'] === 'string' && { layouts: flags['--layouts'].split(',') }), ...(typeof flags['--room'] === 'string' && { room: flags['--room'] }) });
   }
   { const { getTool } = await import('../node/tools'); if (getTool(cmd)) return tool(cmd, rest[0] ? JSON.parse(rest[0]) : {}); }
   if (!(VERBS as readonly string[]).includes(cmd)) { console.error(`unknown command "${cmd}"\n${HELP}`); process.exit(2); }

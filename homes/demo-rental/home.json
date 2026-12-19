@@ -1142,6 +1142,67 @@
         ],
         "images": []
       }
+    },
+    {
+      "id": "horstors",
+      "name": "Toy organizer 55.1 in",
+      "parts": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 55.1,
+          "d": 11.8,
+          "name": "organizer",
+          "h": 46.5,
+          "source": {
+            "src": "listing-image"
+          }
+        }
+      ],
+      "height": 46.5,
+      "source": {
+        "src": "listing-image",
+        "conf": 0.7,
+        "note": "HORSTORS 55\" W Toy Storage Organizer, Large Kids Bookshelf, Toy Box, Oak"
+      },
+      "color": "#c9a77a",
+      "product": {
+        "retailer": "Amazon",
+        "title": "HORSTORS 55\" W Toy Storage Organizer, Large Kids Bookshelf, Toy Box, Oak",
+        "dims": [
+          {
+            "label": "overall width",
+            "v": 55.1,
+            "src": "listing-image",
+            "quote": "140cm/55.1in"
+          },
+          {
+            "label": "overall depth",
+            "v": 11.8,
+            "src": "listing-image",
+            "quote": "30cm/11.8in"
+          },
+          {
+            "label": "overall height",
+            "v": 46.5,
+            "src": "listing-image",
+            "quote": "118cm/46.5in"
+          },
+          {
+            "label": "top shelf height",
+            "v": 9.7,
+            "src": "listing-image",
+            "quote": "24.7cm/9.7in"
+          },
+          {
+            "label": "top back rail",
+            "v": 2.6,
+            "src": "listing-image",
+            "quote": "6.5cm/2.6in"
+          }
+        ],
+        "images": []
+      }
     }
   ],
   "placements": [
@@ -1273,6 +1334,40 @@
           "room": "junie",
           "x": 19.4,
           "y": 22.2,
+          "rot": 90,
+          "flip": false
+        }
+      ]
+    },
+    {
+      "id": "dino_horstors",
+      "name": "Daybed + 55.1\" organizer under window",
+      "note": "daybed on the east wall, organizer centred under the west window in front of the heater",
+      "placements": [
+        {
+          "id": "p_desk",
+          "item": "ldesk_r",
+          "room": "jill",
+          "x": 62.5,
+          "y": -27,
+          "rot": 0,
+          "flip": false
+        },
+        {
+          "id": "p_dino",
+          "item": "dino",
+          "room": "junie",
+          "x": 119,
+          "y": 96.5,
+          "rot": 180,
+          "flip": false
+        },
+        {
+          "id": "p_toys",
+          "item": "horstors",
+          "room": "junie",
+          "x": 17.8,
+          "y": 29.45,
           "rot": 90,
           "flip": false
         }

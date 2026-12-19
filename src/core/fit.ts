@@ -52,7 +52,7 @@ export function computeFit(home: Home, hg: HomeG = buildHome(home), opts: { quic
       if (z1 > rg.ceiling + EPS) push(p.id, { severity: 'bad', code: 'above-ceiling', message: `${label(k)} is ${z1} in tall; the ceiling is ${rg.ceiling} in${rg.ceilingIsDefault ? ' (assumed, not measured)' : ''}.`, subjects: [p.id, p.room], margin: rg.ceiling - z1 }, p.room);
       for (const w of hg.openings.filter(o => o.room === p.room && o.op.kind === 'window')) {
         if (z1 <= w.sill + 0.5 || polyDist(q, [w.a, w.b]) > NEAR_WINDOW) continue;
-        push(p.id, { severity: 'warn', code: 'covers-window', message: `${label(k)} (${z1} in tall) rises ${(z1 - w.sill).toFixed(1)} in above the sill of window ${w.op.label ?? w.op.id} (sill ${w.sill} in${w.op.sill === undefined ? ', assumed' : ''}).`, subjects: [p.id, w.op.id], margin: w.sill - z1 }, p.room);
+        push(p.id, { severity: 'warn', code: 'covers-window', message: `${label(k)} (${z1} in tall) rises ${(z1 - w.sill).toFixed(1)} in above the sill of ${/window/i.test(w.op.label ?? '') ? `the ${w.op.label}` : `window ${w.op.label ?? w.op.id}`} (sill ${w.sill} in${w.op.sill === undefined ? ', assumed' : ''}).`, subjects: [p.id, w.op.id], margin: w.sill - z1 }, p.room);
       }
     });
   }
