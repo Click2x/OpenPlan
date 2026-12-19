@@ -116,7 +116,7 @@ export const READONLY = new Set<string>(['compare_layouts', 'resolve_view', 'val
 
 export function applyVerb(input: Home, verb: string, a: A = {}): VerbResult {
   const h: Home = structuredClone(input);
-  a = verb === 'patch' ? patchArgs(a) : normalizeLengths(a);
+  a = verb === 'patch' ? patchArgs(a) : resolveAssetNames(h, normalizeLengths(a));
   let message = 'ok', data: unknown;
   try {
     a = checkVerbArgs(verb, a);
@@ -199,6 +199,23 @@ export function applyVerb(input: Home, verb: string, a: A = {}): VerbResult {
 export type { ValidationReport, FitReport };
 
 /** Apply a list of commands from any agent. Stops at the first failure and says which one; everything before it is kept. */
+/** Image references may name the file the user dropped ("dino-dims.png") instead of its asset id; a chat AI only knows the filenames. */
+export function resolveAssetNames(h: Home, a: A): A {
+  if (!h.assets.length) return a;
+  const byName = (v: string) => {
+    if (h.assets.some(x => x.id === v)) return v;
+    const k = v.toLowerCase().replace(/^.*[\\/]/, '');
+    const hit = h.assets.filter(x => (x.note ?? '').toLowerCase() === k);
+    return hit.length === 1 ? hit[0].id : v; // unknown or ambiguous: leave it, the verb reports the missing asset
+  };
+  const walk = (x: unknown, key?: string): unknown => {
+    if (typeof x === 'string') return key && ['asset', 'cutout', 'image'].includes(key) ? byName(x) : x;
+    if (Array.isArray(x)) return x.map(y => walk(y, key === 'images' ? undefined : key));
+    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v, k)]));
+    return x;
+  };
+  return walk(a) as A;
+}
 export function applyBatch(home: Home, commands: { verb: string; args?: Record<string, unknown> }[]): { home: Home; applied: number; failed?: { index: number; verb: string; message: string }; messages: string[] } {
   let cur = home; const messages: string[] = [];
   for (let i = 0; i < commands.length; i++) {

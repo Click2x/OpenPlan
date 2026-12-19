@@ -1,0 +1,1152 @@
+{
+  "verbs": {
+    "add_room": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "set_edge": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "room": {
+          "type": "string"
+        },
+        "edge": {
+          "type": "string",
+          "description": "edge id, e.g. e3"
+        },
+        "length": {
+          "description": "inches, or text like 5'2\" (converted to inches)",
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "src": {
+          "type": "string",
+          "description": "where the number came from: measured, sketch-label, photo, listing, derived, …"
+        },
+        "conf": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "turn": {
+          "description": "turn at the end of this edge in degrees, left positive",
+          "type": "number"
+        }
+      },
+      "required": [
+        "room",
+        "edge",
+        "length"
+      ],
+      "additionalProperties": {}
+    },
+    "flip_room": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "place_room": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "move_room": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "rotate_room": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "remove_room": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_opening": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "update_opening": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "remove_opening": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_obstacle": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "update_obstacle": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "remove_obstacle": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_link": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "set_entry": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_item": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_items": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_preset": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_product": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "retailer": {
+          "type": "string"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "price": {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": "number",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string"
+            },
+            "asOf": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "v",
+            "currency",
+            "asOf"
+          ]
+        },
+        "dims": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "src": {
+                "type": "string",
+                "enum": [
+                  "sketch-label",
+                  "listing",
+                  "listing-image",
+                  "listing-api",
+                  "photo",
+                  "user",
+                  "measured",
+                  "default",
+                  "derived"
+                ]
+              },
+              "conf": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "quote": {
+                "type": "string"
+              },
+              "asset": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "v",
+              "src"
+            ]
+          },
+          "description": "every dimension as listed, each with src and ideally the quote as written"
+        },
+        "parts": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "\"frame\", \"headboard\", \"mattress\""
+              },
+              "x": {
+                "default": 0,
+                "type": "number"
+              },
+              "y": {
+                "default": 0,
+                "type": "number"
+              },
+              "w": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "d": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "z0": {
+                "description": "bottom above the floor, default 0",
+                "type": "number",
+                "minimum": 0
+              },
+              "h": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "height of this part"
+              },
+              "src": {
+                "description": "needed when a size is not one of dims; \"derived\" needs a note with the arithmetic",
+                "type": "string",
+                "enum": [
+                  "sketch-label",
+                  "listing",
+                  "listing-image",
+                  "listing-api",
+                  "photo",
+                  "user",
+                  "measured",
+                  "default",
+                  "derived"
+                ]
+              },
+              "conf": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "note": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "w",
+              "d",
+              "h"
+            ]
+          },
+          "description": "boxes in item-local inches; x along the width, y along the depth"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asset": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "hero",
+                  "front",
+                  "side",
+                  "top",
+                  "dimensions",
+                  "lifestyle"
+                ]
+              },
+              "crop": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "w": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  "h": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ]
+              },
+              "cutout": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "asset",
+              "role"
+            ]
+          }
+        },
+        "display": {
+          "type": "string",
+          "enum": [
+            "proxy",
+            "billboard",
+            "face"
+          ]
+        },
+        "color": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "dims",
+        "parts"
+      ]
+    },
+    "set_product_image": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "hero",
+            "front",
+            "side",
+            "top",
+            "dimensions",
+            "lifestyle"
+          ]
+        },
+        "crop": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "w": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "h": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ]
+        },
+        "face": {
+          "type": "object",
+          "properties": {
+            "part": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              ],
+              "description": "part name or index"
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "front",
+                "back",
+                "left",
+                "right",
+                "top"
+              ]
+            }
+          },
+          "required": [
+            "part",
+            "side"
+          ]
+        },
+        "cutout": {
+          "description": "derived asset with the background removed (cutout_image sets this)",
+          "type": "string"
+        },
+        "color": {
+          "description": "colour for the boxes, e.g. the photo's dominant colour",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      },
+      "required": [
+        "item",
+        "asset",
+        "role"
+      ]
+    },
+    "register_asset": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "mime": {
+          "type": "string",
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "w": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "h": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "user-upload",
+            "user-fetch",
+            "api-hotlink",
+            "derived"
+          ]
+        },
+        "sourceUrl": {
+          "type": "string"
+        },
+        "derivedFrom": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "addedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mime",
+        "w",
+        "h",
+        "bytes",
+        "sha256",
+        "origin"
+      ]
+    },
+    "save_layout": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "use_layout": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "remove_layout": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "compare_layouts": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "layouts": {
+          "description": "default: all saved layouts",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "room": {
+          "type": "string"
+        },
+        "standard": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "accessible"
+          ]
+        }
+      }
+    },
+    "add_view": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "preset": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string"
+        },
+        "eye": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fov": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "yaw": {
+          "type": "number"
+        },
+        "pitch": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "preset"
+      ]
+    },
+    "remove_view": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "resolve_view": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "view": {
+          "description": "a saved view id",
+          "type": "string"
+        },
+        "preset": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "target": {
+          "description": "placement id to look at",
+          "type": "string"
+        },
+        "layout": {
+          "type": "string"
+        },
+        "eye": {
+          "type": "number"
+        },
+        "fov": {
+          "type": "number"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "yaw": {
+          "type": "number"
+        },
+        "pitch": {
+          "type": "number"
+        }
+      }
+    },
+    "place_item": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "move_placement": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "rot": {
+          "type": "number"
+        },
+        "flip": {
+          "type": "boolean"
+        },
+        "room": {
+          "type": "string"
+        },
+        "keepWorld": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": {}
+    },
+    "remove_placement": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "solve_assembly": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "confirm_assembly": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "add_annotation": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "resolve_annotation": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "list_annotations": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "validate": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "fit_report": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "questions": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "suggest_placement": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "calibrate_scale": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "readonly": [
+    "compare_layouts",
+    "resolve_view",
+    "validate",
+    "fit_report",
+    "questions",
+    "list_annotations",
+    "suggest_placement",
+    "calibrate_scale"
+  ],
+  "tools": {
+    "show": {
+      "description": "Summary of the home: room status, problems, top questions. Start here.",
+      "readOnly": true,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "read_home": {
+      "description": "The full home.json (source of truth).",
+      "readOnly": true,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "undo": {
+      "description": "Restore the previous home.json.",
+      "readOnly": false,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "render_view": {
+      "description": "Render the home to PNG so you can look at your own work. Name a preset (doorway:<room> to stand in a door, corner:<room>, top:<room>, iso:<room>, elevation:<room>/<edge> for one wall, orbit, top, plan) or a saved view; add target (a placement) to aim at it and layout to show a saved arrangement. No coordinates needed. Batch with views:[...]. Over MCP the images are attached.",
+      "readOnly": true,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "view": {
+            "description": "a saved view id (add_view)",
+            "type": "string"
+          },
+          "preset": {
+            "description": "orbit (default) | top | plan | doorway:<room>[/<opening>] | corner:<room> | top:<room> | iso:<room> | elevation:<room>/<edge> | eye (needs x, y, yaw)",
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          },
+          "target": {
+            "description": "placement id to look at",
+            "type": "string"
+          },
+          "layout": {
+            "description": "render a saved layout instead of the current arrangement",
+            "type": "string"
+          },
+          "eye": {
+            "description": "eye height in inches (default 62; 42 for a child)",
+            "type": "number"
+          },
+          "fov": {
+            "type": "number"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "yaw": {
+            "type": "number"
+          },
+          "pitch": {
+            "type": "number"
+          },
+          "out": {
+            "description": "PNG path; default snapshots/<name>.png in the home folder",
+            "type": "string"
+          },
+          "views": {
+            "description": "several views in one browser session; overrides the single view",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "view": {
+                  "description": "a saved view id (add_view)",
+                  "type": "string"
+                },
+                "preset": {
+                  "description": "orbit (default) | top | plan | doorway:<room>[/<opening>] | corner:<room> | top:<room> | iso:<room> | elevation:<room>/<edge> | eye (needs x, y, yaw)",
+                  "type": "string"
+                },
+                "room": {
+                  "type": "string"
+                },
+                "target": {
+                  "description": "placement id to look at",
+                  "type": "string"
+                },
+                "layout": {
+                  "description": "render a saved layout instead of the current arrangement",
+                  "type": "string"
+                },
+                "eye": {
+                  "description": "eye height in inches (default 62; 42 for a child)",
+                  "type": "number"
+                },
+                "fov": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "yaw": {
+                  "type": "number"
+                },
+                "pitch": {
+                  "type": "number"
+                },
+                "out": {
+                  "description": "PNG path; default snapshots/<name>.png in the home folder",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "width": {
+            "default": 1400,
+            "type": "integer",
+            "minimum": 200,
+            "maximum": 4000
+          },
+          "height": {
+            "default": 860,
+            "type": "integer",
+            "minimum": 200,
+            "maximum": 4000
+          },
+          "scale": {
+            "default": 1,
+            "description": "pixel density; 2 for print-quality images",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "fitColors": {
+            "default": true,
+            "description": "mark pieces that do not fit cleanly: amber or red outline on the floor and on their chip (furniture keeps its own colours)",
+            "type": "boolean"
+          },
+          "photos": {
+            "default": true,
+            "description": "draw imported product photos (cutouts standing in the room, or cards); these images are for your household only",
+            "type": "boolean"
+          },
+          "labels": {
+            "description": "name and W x D x H chips over the furniture in view; default on for room views, off for whole-home views",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "export": {
+      "description": "Export the home: comparison-sheet (saved layouts side by side with product photos, renders and verdicts), listing sheet, move plan, box labels, plan SVG/DXF, 3D models (GLB, OBJ, USDZ, IFC), shareable viewer, CSVs, JSON. Sanitised unless asked: no photos, notes or address, and no furniture without furniture:true. id \"list\" describes every format.",
+      "readOnly": true,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "exporter id, or \"list\" for every format"
+          },
+          "out": {
+            "description": "file or folder; default exports/",
+            "type": "string"
+          },
+          "post": {
+            "description": "turn a page or drawing into PDF/PNG with headless Chromium",
+            "type": "string",
+            "enum": [
+              "pdf",
+              "png"
+            ]
+          },
+          "furniture": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "dims": {
+            "default": true,
+            "type": "boolean"
+          },
+          "scale": {
+            "type": "number"
+          },
+          "layouts": {
+            "description": "comparison-sheet: layouts to compare (default all)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "room": {
+            "description": "comparison-sheet: the room (default: the one whose furniture differs)",
+            "type": "string"
+          },
+          "renders": {
+            "description": "comparison-sheet: view presets per layout, {room} is filled in. Default [\"doorway:{room}\"]; [] for none",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "fetch_product": {
+      "description": "Read ONE product page the user asked about, once, from this computer: title, price, the JSON-LD and spec-table sizes as published (text, not interpreted), product images imported as assets, and a page screenshot. Amazon and similar stores are refused with advice to send screenshots. Then read the sizes yourself and call add_product with src \"listing\" and the quote.",
+      "readOnly": false,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "the product page the user asked about"
+          },
+          "maxImages": {
+            "default": 4,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "screenshot": {
+            "default": true,
+            "description": "also save a screenshot of the page as an asset",
+            "type": "boolean"
+          },
+          "userConfirmed": {
+            "description": "the user said to read this page even though the store forbids automated access",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    },
+    "cutout_image": {
+      "description": "Remove the white background from a product photo (flood fill from the edges), trim it and save it as a new asset. With item, the cutout becomes that product's billboard: it stands in the room at the listed width and height. If the photo is not a straight-on view (its shape differs from the listed width:height by more than 10%) it is shown as a card instead, and the reason is returned. Busy backgrounds do not work: ask for a photo on white or a transparent PNG.",
+      "readOnly": false,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "asset": {
+            "type": "string",
+            "description": "the imported photo"
+          },
+          "item": {
+            "description": "product to attach the cutout to (its image entry, crop and colour)",
+            "type": "string"
+          },
+          "crop": {
+            "description": "fractions 0..1; defaults to the crop on the item's image",
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "w": {
+                "type": "number"
+              },
+              "h": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ]
+          },
+          "tolerance": {
+            "default": 28,
+            "description": "how far from pure white still counts as background (0-255)",
+            "type": "number",
+            "minimum": 2,
+            "maximum": 80
+          },
+          "setColor": {
+            "default": true,
+            "description": "colour the item's boxes with the photo's dominant colour",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asset"
+        ]
+      }
+    },
+    "import_image": {
+      "description": "Add a product photo or listing screenshot to the home (PNG, JPEG or WebP, up to 15 MB). Stored locally in assets/; the same image twice gives the same id. Returns the asset id for add_product or set_product_image.",
+      "readOnly": false,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "image file on this computer (a saved product photo or a screenshot of the listing)",
+            "type": "string"
+          },
+          "url": {
+            "description": "image URL, fetched once from this computer. Amazon and some stores block this: use a screenshot instead",
+            "type": "string"
+          },
+          "dataBase64": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "list_assets": {
+      "description": "Images in the home, which products use them, and files waiting in the inbox/ folder (drop screenshots there, then import_image them).",
+      "readOnly": true,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "unused": {
+            "description": "only images no product uses yet",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "get_asset": {
+      "description": "Look at a stored image (over MCP it is attached), e.g. to read a dimension diagram. Numbers read off a picture are src \"listing-image\".",
+      "readOnly": true,
+      "args": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  }
+}

@@ -13,6 +13,12 @@ Rules
 - Shared doors between rooms are declared with add_link, then the app aligns the rooms.
 - If something is unclear, DO NOT guess silently: leave it out and put it in "questions".
 
+Products from a store listing (furniture I am thinking of buying)
+- Use add_product, not add_item. Put EVERY number the listing gives in "dims": {"label","v","src","quote"}. src "listing" for text, "listing-image" for a number printed on a picture; "quote" is the text exactly as written (e.g. "140cm/55.1in").
+- One box per part with its own height (frame, headboard, toy box). A part size the listing does not give: src "derived" with the arithmetic in "note" (e.g. "80 overall - 2.5 headboard"), or "photo" if judged from a picture. Never round or convert silently.
+- Refer to my images by their file names (e.g. "asset":"dino-dims.png"); the app matches them to the images I dropped. Use set_product_image with role "hero" for a straight-on photo on white, "dimensions" for the size diagram, and a crop {x,y,w,h} in 0..1 fractions to cut away phone chrome.
+- Then place_item, and ask me which wall or way round if it is not obvious.
+
 Reply with ONE JSON object and nothing else, shaped like:
 {"commands":[{"verb":"add_room","args":{"id":"bed1","name":"Bedroom 1","edges":[{"length":132,"turn":90,"src":"sketch-label","conf":0.9}, ...]}}, ...],
  "questions":["short question for me, highest impact first", ...]}

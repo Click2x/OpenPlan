@@ -14,7 +14,8 @@ import { readFileSync as readF } from 'node:fs';
 /** Product photos the 3D view of these placements needs, as data: URIs (read from the home's assets/, never fetched). */
 function photoUris(dir: string, home: Home): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const id of assetsForPlacements(home, home.placements)) { const x = home.assets.find(a => a.id === id); if (x?.file) try { out[id] = `data:${x.mime};base64,${readF(join(dir, x.file)).toString('base64')}`; } catch { /* missing file: drawn without the photo */ } }
+  for (const id of assetsForPlacements(home, home.placements)) { const x = home.assets.find(a => a.id === id); if (x && !x.file && x.origin === 'api-hotlink' && x.sourceUrl) out[id] = x.sourceUrl; // licensed feeds serve images from the retailer
+    else if (x?.file) try { out[id] = `data:${x.mime};base64,${readF(join(dir, x.file)).toString('base64')}`; } catch { /* missing file: drawn without the photo */ } }
   return out;
 }
 
@@ -108,6 +109,19 @@ export const TOOLS: Tool[] = [
 ];
 
 TOOLS.push(
+  tool({
+    name: 'fetch_product',
+    args: z.object({
+      url: z.string().describe('the product page the user asked about'),
+      maxImages: z.number().int().min(0).max(8).default(4), screenshot: z.boolean().default(true).describe('also save a screenshot of the page as an asset'),
+      userConfirmed: z.boolean().optional().describe('the user said to read this page even though the store forbids automated access'),
+    }),
+    description: 'Read ONE product page the user asked about, once, from this computer: title, price, the JSON-LD and spec-table sizes as published (text, not interpreted), product images imported as assets, and a page screenshot. Amazon and similar stores are refused with advice to send screenshots. Then read the sizes yourself and call add_product with src "listing" and the quote.',
+    run: async (dir, a) => {
+      const { fetchProduct } = await import('./fetchProduct'); const r = await fetchProduct(dir, a);
+      return { ok: true, message: `${r.title ?? r.url}: ${Object.keys(r.jsonLd).length} structured size field(s), ${r.specText.length} spec line(s), ${r.assets.length} asset(s)${r.failedImages.length ? `, ${r.failedImages.length} image(s) could not be fetched` : ''}`, data: r };
+    },
+  }),
   tool({
     name: 'cutout_image',
     args: z.object({
