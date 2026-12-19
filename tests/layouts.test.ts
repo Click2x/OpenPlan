@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { applyVerb, parseHome, buildHome, resolveView, polyToWorld, pointInPoly, buildSample, withLayout, type Home } from '../src/core';
+import { applyVerb, parseHome, buildHome, resolveView, polyToWorld, pointInPoly, buildSample, withLayout, footprint, type Home } from '../src/core';
 import { runTool } from '../src/node/tools';
 import { launchChromium } from '../src/node/browser';
 
@@ -92,3 +92,27 @@ describe.skipIf(!hasBrowser)('render_view with presets and layouts', () => {
   }, 60000);
 });
 void writeFileSync;
+
+describe('place_item against a wall', () => {
+  it('puts the back flush to the named wall, centred in the clear stretch, and reports the clearances', () => {
+    let h = load('demo-rental'); h = ok(h, 'use_layout', { id: 'dino_horstors' }).home;
+    h = { ...h, placements: h.placements.filter(p => p.id !== 'p_dresser') };
+    const r = ok(h, 'place_item', { id: 'p_dresser', item: 'dresser5', room: 'junie', wall: 'N' });
+    expect(r.message).toMatch(/wall e5/); expect(r.message).toMatch(/clear 14\.3 in before and 14\.3 in after/);
+    const pl = r.home.placements.find(p => p.id === 'p_dresser')!, hg = buildHome(r.home);
+    const it = r.home.items.find(i => i.id === 'dresser5')!;
+    const ys = footprint(it, pl).flat().map(p => p.y); expect(Math.max(...ys)).toBeCloseTo(96.5, 1); // back on the north wall (room y 96.5)
+    expect((r.data as { status: string }).status).toBe('ok');
+    void hg;
+  });
+  it('the same wall by edge id, at a distance, and with a gap', () => {
+    const h = load('demo-rental');
+    const a = ok(h, 'place_item', { id: 'p_x', item: 'dresser5', room: 'junie', wall: 'e5', at: 'center', gap: 2 });
+    expect(a.message).toMatch(/from 44\.8 to 74\.3/);
+  });
+  it('says where there is room when the wall is full', () => {
+    let h = load('demo-rental'); h = ok(h, 'use_layout', { id: 'dino_horstors' }).home;
+    const r = applyVerb(h, 'place_item', { id: 'p_y', item: 'dresser5', room: 'junie', wall: 'W' });
+    expect(r.ok).toBe(false); expect(r.message).toMatch(/no free stretch of wall e6.*Free:/);
+  });
+});

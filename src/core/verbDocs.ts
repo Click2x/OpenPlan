@@ -28,7 +28,7 @@ export const VERB_DOCS: Record<string, string> = {
   remove_view: 'Delete a saved view (id).',
   resolve_view: 'Where a view puts the camera, in world inches, and which pieces it sees, without rendering. Args: view (saved id) or preset, room?, target?, layout?, eye?.',
   add_item: 'Define furniture. Args: item:{id,name,parts:[{x,y,w,d}],height,variants?,source?:{src,conf,note}}. Several parts make an L desk.',
-  place_item: 'Put furniture in a room. Args: id?, item, room, x, y, rot?, flip?, variant?',
+  place_item: 'Put furniture in a room. Easiest: {item, room, wall:"N"} puts its back against the north wall, centred in the widest clear stretch (or wall:"e5", at:"center" or inches, gap for a heater). Or give x, y, rot (room-local inches). Returns the fit verdict for the piece.',
   move_placement: 'Move/rotate/flip. Args: id, x?, y?, rot?, flip?, room?, variant?',
   solve_assembly: 'Line the rooms up from shared doors. Enumerates mirror options and scores hinge/swing/compass/overlap evidence. Returns a left/right question: ASK THE USER before confirm_assembly.',
   confirm_assembly: 'Only after the user answered the orientation question.',

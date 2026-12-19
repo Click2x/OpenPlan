@@ -237,7 +237,10 @@ Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at t
 - Texture loading through the asset resolver; `billboard`, `face` and card modes; crop handle; white-background cutout; dominant colour.
 - **Accept:** the daybed hero cutout stands in the room at 80 in wide and 37.5 in tall (measured in a `top` and an `elevation` render within 2 percent); a lifestyle photo with the wrong aspect ratio falls back to a card with the stated reason; the billboard casts a shaped shadow; a default `plan-svg` export still contains no product image.
 
-### Phase 6: intake paths and agent guidance (about 3 days)
+### Phase 6: intake paths and agent guidance (about 3 days) — DONE
+- Done: `fetch_product` (local-fixture test: JSON-LD sizes as text, two photos plus a page screenshot as assets; Amazon, amzn.to and a.co refused with the screenshot advice; non-http refused); `ProductSource` with the page reader and a stubbed retailer-API source; hotlinked assets render from their URL; verbs accept image file names for asset ids (pasted chat reply test); product section in the chat prompt; `playbook/PRODUCT.md`.
+- Trial: a fresh agent given only the dresser screenshot, CLAUDE.md and the playbook produced the comparison sheet with no hand edits and no failed commands. From its friction log: `place_item {wall:"N"}` (back to the wall, centred in the clear stretch, clearances and fit verdict in the reply), argument schemas for place_item / remove_placement / fit_report / suggest_placement, size diagrams kept out of plan footprints, listing-picture sizes listed as unverified, and playbook guidance on one number per dimension, diagram-only listings, updating vs new layouts and restoring the active layout.
+- Not done: "Compare layouts" / "Make sheet" buttons in the Add-with-AI dialog.
 - `fetch_product` (JSON-LD, Open Graph, spec text, images, page screenshot) with host warning list and clean failure.
 - `ProductSource` interface plus a stubbed retailer-API adapter and `api-hotlink` assets.
 - Paste-in mode: drop zone in the dialog, filename aliases, product section in `agentPrompt()`.

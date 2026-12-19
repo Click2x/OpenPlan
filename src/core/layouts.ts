@@ -83,7 +83,9 @@ export function compareLayouts(h: Home, a: z.infer<typeof COMPARE_LAYOUTS>): Lay
     const unverified: string[] = [];
     for (const p of pls) { const it = itemOf(home, p); if (!it) continue;
       for (const q of partsOf(it, p.variant)) if (q.source && ['derived', 'photo', 'default'].includes(q.source.src)) unverified.push(`${it.name} ${q.name ?? 'part'}: ${q.source.src}${q.source.note ? ` (${q.source.note})` : ''}`);
-      if (it.source && (it.source.conf ?? 1) < 1 && !it.parts.some(q => q.source)) unverified.push(`${it.name}: ${it.source.src} dimensions`); }
+      if (it.source && (it.source.conf ?? 1) < 1 && !it.parts.some(q => q.source)) unverified.push(`${it.name}: ${it.source.src} dimensions`);
+      const pics = it.product?.dims.filter(d => d.src === 'listing-image') ?? [];
+      if (pics.length) unverified.push(`${it.name}: ${pics.map(d => d.label).join(', ')} read off a listing picture`); }
     for (const rg of hg.rooms.filter(r => inRoom(r.room.id))) { const w = weakEdges(rg); if (w.length) unverified.push(`${rg.room.name} walls ${w.map(e => e.id).join(', ')} not measured`); }
     const issues = fit.issues.filter(i => i.subjects.some(s => pls.some(p => p.id === s)) || (a.room && i.subjects.includes(a.room)));
     return { id, name: h.layouts.find(x => x.id === id)?.name ?? id, pieces, tightest, walkways, doorPassage, floorUsedPct, problems: issues.filter(i => i.severity === 'bad').length, warnings: issues.filter(i => i.severity === 'warn').length, issues: issues.map(i => ({ severity: i.severity as 'bad' | 'warn' | 'info', code: i.code, message: i.message })), unverified: [...new Set(unverified)] };

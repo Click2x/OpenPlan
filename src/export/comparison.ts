@@ -56,7 +56,8 @@ export function buildComparisonHtml(home: Home, o: ComparisonOptions = {}): stri
     const h = withLayout(home, r.id), lay = home.layouts.find(l => l.id === r.id);
     const inRoom = h.placements.filter(p => !room || p.room === room);
     const images: Record<string, PlanImage> = {};
-    for (const p of inRoom) { const it = itemOf(h, p), ph = it && photoOf(it); if (ph) images[p.id] = ph; }
+    // only a product photo goes inside a footprint; a size diagram stays on the card
+    for (const p of inRoom) { const it = itemOf(h, p), ph = it && it.product?.images.some(i => i.role !== 'dimensions') && heroOf(it)?.role !== 'dimensions' ? photoOf(it) : undefined; if (ph) images[p.id] = ph; }
     const plan = planSvg(h, { roomIds: room ? [room] : undefined, furniture: true, colors: true, items: 'names', dims: true, pad: 14, highlight: inRoom.map(p => p.id), images }).svg;
     const [cls, word] = verdict(r);
     const renders = (o.renders?.[r.id] ?? []).map(x => `<figure><img src="${esc(x.src)}" alt=""><figcaption>${esc(x.label)}</figcaption></figure>`).join('');

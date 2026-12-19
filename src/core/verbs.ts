@@ -13,6 +13,7 @@ import { checkVerbArgs } from './verbArgs';
 import { addProduct, setProductImage, registerAsset } from './product';
 import { saveLayout, useLayout, removeLayout, compareLayouts, withLayout } from './layouts';
 import { resolveView } from './views';
+import { wallPlacement } from './placeWall';
 import { v, rotV, dirDeg, sub, round, frameMap, ID, centroid } from './geom';
 
 export interface VerbResult { ok: boolean; message: string; home: Home; data?: unknown; summary?: Summary }
@@ -171,7 +172,18 @@ export function applyVerb(input: Home, verb: string, a: A = {}): VerbResult {
       case 'add_preset': { const pr = PRESETS.find(x => x.id === a.preset); if (!pr) throw new Error(`unknown preset "${a.preset}". Presets: ${PRESETS.map(x => x.id).join(', ')}`); h.items = h.items.filter(i => i.id !== (a.as ?? pr.id)).concat({ ...structuredClone(pr), id: a.as ?? pr.id, ...(a.name && { name: a.name }) }); message = `added ${pr.name} at a typical size (low confidence: ask for the real dimensions)`; break; }
       case 'calibrate_scale': { const c = calibrateScale(a.refs ?? [], { tolerancePct: a.tolerancePct }); data = c; message = [c.message, ...c.actions].join(' '); break; }
       case 'suggest_placement': { data = suggestPlacements(h, a.item, a.room, { n: a.n, standard: a.standard, ignore: a.ignore }); message = `${(data as unknown[]).length} spot(s), best first. Apply one with move_placement or place_item.`; break; }
-      case 'place_item': { h.placements = h.placements.filter(p => p.id !== a.id); h.placements.push({ id: a.id ?? `p_${a.item}_${h.placements.length + 1}`, item: a.item, room: a.room, x: a.x, y: a.y, rot: a.rot ?? 0, flip: a.flip ?? false, variant: a.variant }); break; }
+      case 'place_item': {
+        const id = a.id ?? `p_${a.item}_${h.placements.length + 1}`;
+        let x = a.x, y = a.y, rot = a.rot ?? 0, where = '';
+        if (a.wall !== undefined) { const w = wallPlacement(h, { item: a.item, room: a.room, wall: String(a.wall), at: a.at, gap: a.gap, variant: a.variant, flip: a.flip, ignore: id }); ({ x, y, rot } = w); where = w.note; }
+        else if (x === undefined || y === undefined) throw new Error('place_item needs wall (an edge id or N/E/S/W) or x and y');
+        h.placements = h.placements.filter(p => p.id !== id);
+        h.placements.push({ id, item: a.item, room: a.room, x, y, rot, flip: a.flip ?? false, variant: a.variant });
+        const fit = computeFit(h, buildHome(h)).placements[id];
+        data = { placement: id, x, y, rot, status: fit?.status ?? 'ok', issues: (fit?.issues ?? []).map(i => `${i.severity}: ${i.message}`) };
+        message = `placed ${id}${where ? `: ${where}` : ''}. Fit: ${fit?.status ?? 'ok'}${fit?.issues.length ? ` (${fit.issues.map(i => i.message).join(' ')})` : ''}`;
+        break;
+      }
       case 'move_placement': { const p = h.placements.find(p => p.id === a.id); if (!p) throw new Error(`no placement ${a.id}`); if (a.room !== undefined && a.room !== p.room && a.keepWorld !== false) rehome(h, p, a.room);
         for (const k of ['x', 'y', 'rot', 'flip', 'room', 'variant'] as const) if (a[k] !== undefined && !(k === 'room' && a.keepWorld !== false)) (p as any)[k] = a[k]; break; }
       case 'remove_placement': h.placements = h.placements.filter(p => p.id !== a.id); break;

@@ -16,21 +16,26 @@ For an AI agent driving OpenPlan over MCP (or the `hs` CLI). The user names a pr
   - `derived`, with the arithmetic in `note` ("80 overall - 2.5 headboard"), or
   - `photo`, judged from a picture. Say so to the user and offer to replace it with a measurement.
 - Never convert or round silently. If cm and inches disagree, use the inches and mention it.
+- One number per entry: "27.2" x 13.8" x 7.1"" (a drawer) becomes three entries (drawer width / depth / height), each with the same quote. A callout you cannot interpret (a lone "1.4"" by a drawer edge) goes in with a label saying what you think it is and "?" in the label, or is left out and asked about.
+- No retailer or title on the screenshot: leave them out and ask, rather than guessing.
 - Read the report. Estimated parts come back as questions: ask them one at a time.
 
 `set_product_image {item, asset, role, crop}`: `hero` for the straight-on photo, `dimensions` for the diagram. Use a crop (0..1 fractions) to cut away phone chrome.
+
+Only a size diagram, no clean photo? Attach it with role `dimensions`, skip the cutout, and the piece shows as plain boxes (the diagram still appears on the sheet's product card). Ask for a straight-on photo on white if a billboard would help.
 
 `cutout_image {asset, item}` on the hero photo. On a white background, the product then stands in the 3D room at its listed size (a "billboard"). If the result says "card", the photo is not straight-on: say why, and ask for a better photo only if it matters.
 
 ## 3. Try it in the room
 
 1. `save_layout` the current arrangement first, so it can be compared and restored.
-2. `place_item` (or `suggest_placement` for positions). Ask the user which wall or which way round when it is not obvious. Never invent coordinates.
+2. `place_item {item, room, wall:"N"}` puts the back against that wall (an edge id like `e5` works too), centred in the widest clear stretch, clear of other pieces, fixtures and doorways; `at:"center"` centres it on the whole wall, a number places it that many inches along; `gap` leaves room for a heater. The reply gives the clearances and the fit verdict. "Centred" from the user usually means in the free stretch: say which you used. Ask which wall when it is not obvious. Never invent coordinates.
 3. Read the fit report:
    - **Red (problem):** overlaps, heater hits, outside the room.
    - **Amber (warning):** covers a window (part taller than the sill), blocks a door swing, a walkway under 24 in, won't fit through a door.
    - **Info:** gaps and pieces standing off a wall. They are notes, not verdicts.
-4. `save_layout` each option under a plain name ("Daybed + organizer under window").
+4. `save_layout` each option under a plain name ("Daybed + organizer under window"). Adding a piece to an existing option the user named: update that layout (same id). A genuinely different arrangement: a new id.
+5. When done, `use_layout` back to the arrangement that was active when you started (`show` tells you), so the user's live view is where they left it.
 
 ## 4. Show it
 
