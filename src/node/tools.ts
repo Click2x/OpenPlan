@@ -1,6 +1,7 @@
 // I/O tools: the second registry next to the pure verbs. Tools touch files and the headless browser; they never
 // write home.json themselves (when they need to record something they call a verb). The CLI, the MCP server and
 // the web app's /api/tool all serve this one list, so names and argument schemas are the contract.
+import type { SnapshotSpec } from '../render/spec';
 import { z } from 'zod';
 import { resolve, join } from 'node:path';
 import { summarize } from '../core';
@@ -47,14 +48,15 @@ export const TOOLS: Tool[] = [
       views: z.array(View).optional().describe('several views in one browser session; overrides the single view'),
       width: z.number().int().min(200).max(4000).default(1400), height: z.number().int().min(200).max(4000).default(860),
       scale: z.number().int().min(1).max(3).default(1).describe('pixel density; 2 for print-quality images'),
-      fitColors: z.boolean().default(true).describe('colour furniture by fit status (green / amber / red)'),
+      fitColors: z.boolean().default(true).describe('mark pieces that do not fit cleanly: amber or red outline on the floor and on their chip (furniture keeps its own colours)'),
+      labels: z.boolean().optional().describe('name and W x D x H chips over the furniture in view; default on for room views, off for whole-home views'),
     }),
     description: 'Render the home to PNG so you can look at your own work. Name a preset (doorway:<room> to stand in a door, corner:<room>, top:<room>, iso:<room>, elevation:<room>/<edge> for one wall, orbit, top, plan) or a saved view; add target (a placement) to aim at it and layout to show a saved arrangement. No coordinates needed. Batch with views:[...]. Over MCP the images are attached.',
     run: async (dir, a) => {
       const views: ViewA[] = a.views?.length ? a.views : [a];
       const files: string[] = [];
       const base = loadHome(dir);
-      const jobs: { spec: { home: Home; camera: ReturnType<typeof resolveView>; width: number; height: number; fitColors: boolean }; out: string }[] = [];
+      const jobs: { spec: SnapshotSpec; out: string }[] = [];
       const notes: string[] = [];
       for (const [i, v0] of views.entries()) {
         const saved = v0.view ? base.views.find(x => x.id === v0.view) : undefined;
@@ -66,7 +68,7 @@ export const TOOLS: Tool[] = [
         if (v.preset === 'plan') { files.push(...await exportFiles(dir, 'plan-svg', resolve(out), { furniture: true, dims: true }, 'png', home)); notes.push(`${name}: plan drawing`); continue; }
         const camera = resolveView(home, v);
         notes.push(`${name}: ${camera.note}; sees ${camera.visible.join(', ') || 'no furniture'}`);
-        jobs.push({ spec: { home, camera, width: a.width, height: a.height, fitColors: a.fitColors }, out });
+        jobs.push({ spec: { home, camera, width: a.width, height: a.height, fitColors: a.fitColors, labels: a.labels ?? !!camera.room }, out });
       }
       if (jobs.length) { const { renderSnapshots } = await import('./snapshot'); files.push(...await renderSnapshots(jobs, a.scale)); }
       return { ok: true, message: `${files.length} view(s) rendered`, files, images: files, data: notes };
@@ -137,7 +139,7 @@ async function comparisonInputs(dir: string, a: { layouts?: string[]; room?: str
   if (presets.length) {
     const tmp = mkdtempSync(join(tmpdir(), 'op-sheet-'));
     try {
-      const jobs = ids.flatMap((id, i) => presets.map((preset, k) => { const h = withLayout(home, id); return { id, label: resolveView(h, { preset }).note, spec: { home: h, camera: resolveView(h, { preset }), width: 900, height: 600, fitColors: false }, out: join(tmp, `${i}-${k}.png`) }; }));
+      const jobs = ids.flatMap((id, i) => presets.map((preset, k) => { const h = withLayout(home, id); return { id, label: resolveView(h, { preset }).note, spec: { home: h, camera: resolveView(h, { preset }), width: 900, height: 600, fitColors: true, labels: true }, out: join(tmp, `${i}-${k}.png`) }; }));
       const { renderSnapshots } = await import('./snapshot');
       await renderSnapshots(jobs, 2);
       for (const j of jobs) (renders[j.id] ??= []).push({ label: j.label, src: `data:image/png;base64,${readFileSync(j.out).toString('base64')}` });

@@ -26,11 +26,11 @@ export async function renderSnapshots(jobs: { spec: SnapshotSpec; out: string }[
     for (const { spec, out } of jobs) {
       const page = await browser.newPage({ viewport: { width: spec.width, height: spec.height }, deviceScaleFactor: scale });
       const errors: string[] = []; page.on('pageerror', (e: Error) => errors.push(e.message));
-      await page.setContent(`<!doctype html><html><body style="margin:0;overflow:hidden"><canvas id="stage" style="display:block"></canvas><script>${code.replace(/<\/script/gi, '<\\/script')}</script></body></html>`);
+      await page.setContent(`<!doctype html><html><body style="margin:0;overflow:hidden"><div id="wrap" style="position:relative;width:max-content"><canvas id="stage" style="display:block"></canvas></div><script>${code.replace(/<\/script/gi, '<\\/script')}</script></body></html>`);
       await page.evaluate((s: SnapshotSpec) => (window as any).__render(s), { ...spec, width: spec.width, height: spec.height });
       if (errors.length) throw new Error('snapshot page errors: ' + errors.join('; '));
       mkdirSync(dirname(resolve(out)), { recursive: true });
-      await page.locator('#stage').screenshot({ path: resolve(out) });
+      await page.locator('#wrap').screenshot({ path: resolve(out) });
       files.push(resolve(out)); await page.close();
     }
   } finally { await browser.close(); }

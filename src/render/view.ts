@@ -53,7 +53,8 @@ export function createView(h: ViewHost) {
   function update() {
     if (!started) init();
     const { home, hg, status } = h.get();
-    ({ blockers } = buildContent(st.content, home, hg, { cutaway: mode === 'walk' ? 0 : 54, ceilings: mode === 'walk', status }));
+    let bounds; ({ blockers, bounds } = buildContent(st.content, home, hg, { cutaway: mode === 'walk' ? 0 : 54, ceilings: mode === 'walk', status }));
+    st.frame(bounds, home.north);
     segs = collisionSegs(hg);
     resize();
   }

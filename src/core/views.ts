@@ -118,7 +118,7 @@ export function resolveView(home: Home, a: ViewArgs, hg: HomeG = buildHome(home)
   }
   if (kind === 'iso') {
     const span = Math.max(b.x1 - b.x0, b.y1 - b.y0), dir = v(0.55, -0.8);
-    return done({ projection: 'perspective', pos: { x: mid.x + dir.x * span * 1.1, y: mid.y + dir.y * span * 1.1, z: span * 1.25 }, target: { x: mid.x, y: mid.y, z: 0 }, fov: a.fov ?? 50, cutaway: 54, ceilings: false, room, note: `${rg.room.name} from above the south-east, walls cut at 54 in` });
+    return done({ projection: 'perspective', pos: { x: mid.x + dir.x * span * 1.1, y: mid.y + dir.y * span * 1.1, z: span * 1.25 }, target: { x: mid.x, y: mid.y, z: 0 }, fov: a.fov ?? 50, cutaway: 54, ceilings: false, room, clip, note: `${rg.room.name} from above the south-east, walls cut at 54 in, neighbouring rooms cut away` });
   }
   if (kind === 'elevation') {
     const e = rg.edges.find(x => x.id === sub2); if (!e) throw new Error(`elevation needs a wall: elevation:${room}/<edge>. Edges: ${rg.edges.map(x => `${x.id} (${x.len} in)`).join(', ')}`);
