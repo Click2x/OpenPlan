@@ -1,0 +1,47 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { parseHome, buildHome, buildModel3d, wallSpans, pointInPoly, polyToWorld, v } from '../src/core';
+import { baseboards, collisionSegs } from '../src/render/scene';
+
+const demo = () => parseHome(JSON.parse(readFileSync(join('homes', 'demo-rental', 'home.json'), 'utf8')));
+
+describe('wall joints', () => {
+  const home = demo(), hg = buildHome(home), parts = buildModel3d(home, hg, { furniture: false });
+  const hall = hg.byId.get('hall')!, junie = hg.byId.get('junie')!;
+  // Junie's door to the hall is recorded on Junie only; the hall wall it passes through is the same 4.5 in solid
+  const hallTop = hall.edges.find(e => wallSpans(hg, 'hall', e, hall.thickness).some(s => s.kind === 'door'))!;
+
+  it("a door one room records cuts through the neighbour's side of the wall too", () => {
+    const sp = wallSpans(hg, 'hall', hallTop, hall.thickness).find(s => s.kind === 'door')!;
+    expect(sp.s1 - sp.s0).toBeGreaterThan(20);
+    expect(sp.doors).toEqual([]); // the leaf is Junie's to draw
+    const d2 = junie.edges.flatMap(e => wallSpans(hg, 'junie', e, junie.thickness)).find(s => s.doors.some(o => o.op.id === 'd2'))!;
+    expect(d2.doors).toHaveLength(1);
+    // no solid wall stands in the doorway, at knee height in the middle of the wall
+    const mid = v(99.5, -120.25);
+    expect(parts.filter(p => p.name === 'wall' && p.y0 < 20 && p.y1 > 20).some(p => pointInPoly(mid, p.poly) === 'in')).toBe(false);
+  });
+
+  it('the two records of the living/kitchen opening leave no sliver between them', () => {
+    const k = hg.byId.get('kitchen')!, sp = k.edges.flatMap(e => wallSpans(hg, 'kitchen', e, k.thickness)).filter(s => s.kind === 'opening' && s.s1 - s.s0 > 40);
+    expect(sp).toHaveLength(1);
+    expect(sp[0].s1 - sp[0].s0).toBeCloseTo(46.5, 1);
+  });
+
+  it('baseboards and the walker treat that doorway as open from both sides', () => {
+    const mid = v(99.5, -122.5 + 0.3); // hall side, just inside the hall
+    expect(baseboards(hg).some(q => pointInPoly(mid, q) !== 'out')).toBe(false);
+    const crosses = collisionSegs(hg).some(([a, b]) => Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.y + 122.5) < 0.01 && Math.min(a.x, b.x) < 99.5 && Math.max(a.x, b.x) > 99.5);
+    expect(crosses).toBe(false);
+  });
+
+  it('a small space walled in on every side is filled solid', () => {
+    const pocket = v(78, -175); // between the bath's notch and the hall
+    expect(['floor', 'ceiling'].some(n => parts.some(p => p.name === n && pointInPoly(pocket, p.poly) === 'in'))).toBe(false);
+    expect(parts.some(p => p.name === 'wall' && p.group === 'Walls' && pointInPoly(pocket, p.poly) === 'in')).toBe(true);
+    // and it stays inside the walls round it: nothing of it reaches into a room
+    for (const w of parts.filter(p => p.group === 'Walls')) for (const r of hg.rooms) for (const c of w.poly)
+      expect(pointInPoly(c, polyToWorld(hg, r.room.id, r.poly)), `${r.room.id}`).not.toBe('in');
+  });
+});

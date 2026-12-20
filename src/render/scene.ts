@@ -9,7 +9,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { billboard, card, facePhoto } from './products';
 import { itemDisplay, itemOf, partsOf, footprint, type ItemDisplay } from '../core';
-import { buildModel3d, polyToWorld, toWorld, vecToWorld, bbox, add, mul, type V, type Home, type HomeG } from '../core';
+import { buildModel3d, wallSpans, polyToWorld, toWorld, vecToWorld, bbox, add, mul, type V, type Home, type HomeG } from '../core';
 
 export const P3 = (p: V, y = 0) => new THREE.Vector3(p.x, y, -p.y);
 
@@ -188,16 +188,24 @@ export function buildContent(group: THREE.Group, home: Home, hg: HomeG, o: Conte
   return { blockers, bounds: b, ready: Promise.all(pending).then(() => undefined), cardTops, displays };
 }
 
-/** Door and window casings on the room side: 2.5 in wide, 0.75 in proud; windows also get a stool under the glass. World plan coords. */
+/** Every room edge with its holes, counting doors the room next door records in the same wall. */
+function edgesWithSpans(hg: HomeG) {
+  return hg.rooms.flatMap(rg => rg.edges.map(e => {
+    const id = rg.room.id, A = toWorld(hg, id, e.a), d = vecToWorld(hg, id, e.dir), n = vecToWorld(hg, id, e.nIn);
+    const p = (s: number, t: number) => add(add(A, mul(d, s)), mul(n, t));
+    return { e, A, d, p, spans: wallSpans(hg, id, e, rg.thickness) };
+  }));
+}
+
+/** Door and window casings on both faces of the wall: 2.5 in wide, 0.75 in proud; windows also get a stool under the glass. World plan coords. */
 export function casings(hg: HomeG): { poly: V[]; y0: number; y1: number }[] {
   const out: { poly: V[]; y0: number; y1: number }[] = [], W = 2.5, T = 0.75;
-  for (const op of hg.openings) {
-    if (op.op.kind === 'opening') continue;
-    const A = toWorld(hg, op.room, op.a), d = vecToWorld(hg, op.room, op.edge.dir), n = vecToWorld(hg, op.room, op.edge.nIn);
-    const rect = (s0: number, s1: number, t0: number, t1: number) => { const p = (s: number, t: number) => add(add(A, mul(d, s)), mul(n, t)); return [p(s0, t0), p(s1, t0), p(s1, t1), p(s0, t1)]; };
-    const top = op.sill + op.height, bot = op.op.kind === 'window' ? op.sill - W : 0;
-    out.push({ poly: rect(-W, 0, 0, T), y0: bot, y1: top + W }, { poly: rect(op.width, op.width + W, 0, T), y0: bot, y1: top + W }, { poly: rect(0, op.width, 0, T), y0: top, y1: top + W });
-    if (op.op.kind === 'window') out.push({ poly: rect(-W - 1, op.width + W + 1, 0, 1.75), y0: op.sill - 1, y1: op.sill }, { poly: rect(0, op.width, 0, T), y0: op.sill - W, y1: op.sill - 1 });
+  for (const { p, spans } of edgesWithSpans(hg)) for (const sp of spans) {
+    if (sp.kind === 'opening') continue;
+    const rect = (s0: number, s1: number, t0: number, t1: number) => [p(s0, t0), p(s1, t0), p(s1, t1), p(s0, t1)];
+    const w = sp.s1 - sp.s0, top = sp.top, bot = sp.kind === 'window' ? sp.sill - W : 0;
+    out.push({ poly: rect(sp.s0 - W, sp.s0, 0, T), y0: bot, y1: top + W }, { poly: rect(sp.s1, sp.s1 + W, 0, T), y0: bot, y1: top + W }, { poly: rect(sp.s0, sp.s1, 0, T), y0: top, y1: top + W });
+    if (sp.kind === 'window') out.push({ poly: rect(sp.s0 - W - 1, sp.s0 + w + W + 1, 0, 1.75), y0: sp.sill - 1, y1: sp.sill }, { poly: rect(sp.s0, sp.s1, 0, T), y0: sp.sill - W, y1: sp.sill - 1 });
   }
   return out;
 }
@@ -205,19 +213,11 @@ export function casings(hg: HomeG): { poly: V[]; y0: number; y1: number }[] {
 /** Baseboard footprints (0.6 in deep) along the inside of every wall, broken at doors and openings. World plan coords. */
 export function baseboards(hg: HomeG): V[][] {
   const out: V[][] = [];
-  for (const rg of hg.rooms) {
-    const id = rg.room.id;
-    for (const e of rg.edges) {
-      const A = toWorld(hg, id, e.a), d = vecToWorld(hg, id, e.dir), n = vecToWorld(hg, id, e.nIn);
-      const ops = hg.openings.filter(x => x.room === id && x.edge.id === e.id && x.op.kind !== 'window').sort((x, y) => x.offset - y.offset);
-      let c0 = 0; const runs: [number, number][] = [];
-      for (const x of ops) { runs.push([c0, x.offset]); c0 = x.offset + x.width; }
-      runs.push([c0, e.len]);
-      for (const [s0, s1] of runs) if (s1 - s0 > 1) {
-        const p = (s: number, t: number) => add(add(A, mul(d, s)), mul(n, t));
-        out.push([p(s0, 0), p(s1, 0), p(s1, 0.6), p(s0, 0.6)]);
-      }
-    }
+  for (const { e, p, spans } of edgesWithSpans(hg)) {
+    let c0 = 0; const runs: [number, number][] = [];
+    for (const x of spans) if (x.kind !== 'window') { runs.push([c0, x.s0]); c0 = x.s1; }
+    runs.push([c0, e.len]);
+    for (const [s0, s1] of runs) if (s1 - s0 > 1) out.push([p(s0, 0), p(s1, 0), p(s1, 0.6), p(s0, 0.6)]);
   }
   return out;
 }
@@ -225,18 +225,12 @@ export function baseboards(hg: HomeG): V[][] {
 /** Wall spans and windows block a walker; door openings do not. World plan coords. */
 export function collisionSegs(hg: HomeG): [V, V][] {
   const segs: [V, V][] = [];
-  hg.rooms.forEach(rg => {
-    const id = rg.room.id;
-    for (const e of rg.edges) {
-      const d = vecToWorld(hg, id, e.dir), A = toWorld(hg, id, e.a);
-      const ops = hg.openings.filter(o => o.room === id && o.edge.id === e.id).sort((x, y) => x.offset - y.offset);
-      for (const o of ops) if (o.op.kind === 'window') segs.push([toWorld(hg, id, o.a), toWorld(hg, id, o.b)]);
-      let c0 = 0; const solid: [number, number][] = [];
-      for (const o of ops.filter(o => o.op.kind !== 'window')) { solid.push([c0, o.offset]); c0 = o.offset + o.width; }
-      solid.push([c0, e.len]);
-      for (const [s0, s1] of solid) if (s1 - s0 > 0.1) segs.push([add(A, mul(d, s0)), add(A, mul(d, s1))]);
-    }
-  });
+  for (const { e, p, spans } of edgesWithSpans(hg)) {
+    let c0 = 0; const solid: [number, number][] = [];
+    for (const x of spans) if (x.kind !== 'window') { solid.push([c0, x.s0]); c0 = x.s1; }
+    solid.push([c0, e.len]);
+    for (const [s0, s1] of solid) if (s1 - s0 > 0.1) segs.push([p(s0, 0), p(s1, 0)]);
+  }
   return segs;
 }
 
