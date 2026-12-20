@@ -2,7 +2,7 @@
 // so what you see is what you export. Every part is a polygon in plan coordinates extruded between two heights.
 import type { Home } from './schema';
 import { buildHome, HomeG, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, partZ } from './build';
-import { V, v, add, mul, sub, len } from './geom';
+import { V, v, add, mul, sub, len, cross } from './geom';
 
 export interface Part3 {
   group: string; name: string; color: string; alpha?: number; poly: V[]; y0: number; y1: number; face?: 'up' | 'down';
@@ -11,10 +11,14 @@ export interface Part3 {
 }
 export interface Model3dOptions { cutaway?: number; ceilings?: boolean; furniture?: boolean }
 const STATUS = { ok: '#6fae9b', warn: '#e8b24a', bad: '#d6564e' } as const;
-const rectAlong = (a: V, dir: V, s0: number, s1: number, nrm: V, t0: number, t1: number): V[] => {
+const rectAlong = (a: V, dir: V, s0: number, s1: number, nrm: V, t0: number, t1: number, k0 = 0, k1 = 0): V[] => {
   const p = (s: number, t: number) => add(add(a, mul(dir, s)), mul(nrm, t));
-  return [p(s0, t0), p(s1, t0), p(s1, t1), p(s0, t1)];
+  return [p(s0 + k0 * t0, t0), p(s1 + k1 * t0, t0), p(s1 + k1 * t1, t1), p(s0 + k0 * t1, t1)];
 };
+/** How far along this wall its outer face runs past the corner, per inch of thickness, so it meets the neighbour's
+ *  outer face exactly (a mitre): positive at an outside corner, negative at an inside one. d, n: this wall's direction
+ *  and outward normal; d2, n2: the neighbour's. */
+const mitre = (d: V, n: V, d2: V, n2: V) => { const c = cross(d, d2); return Math.abs(c) < 1e-6 ? 0 : cross(sub(n2, n), d2) / c; };
 
 export function buildModel3d(home: Home, hg: HomeG = buildHome(home), opts: Model3dOptions = {}, status: Record<string, 'ok' | 'warn' | 'bad'> = {}): Part3[] {
   const parts: Part3[] = [];
@@ -25,10 +29,14 @@ export function buildModel3d(home: Home, hg: HomeG = buildHome(home), opts: Mode
     for (const e of rg.edges) {
       const a = toWorld(hg, id, e.a), d = vecToWorld(hg, id, e.dir), n = mul(vecToWorld(hg, id, e.nIn), -1);
       const t = rg.thickness - 0.05 * ri, off = 0.01 * ri;
+      const E = rg.edges, prev = E[(e.i + E.length - 1) % E.length], next = E[(e.i + 1) % E.length], out = (x: typeof e) => mul(x.nIn, -1);
+      const k0 = mitre(e.dir, out(e), prev.dir, out(prev)), k1 = mitre(e.dir, out(e), next.dir, out(next));
       const ops = hg.openings.filter(o => o.room === id && o.edge.id === e.id).sort((x, y) => x.offset - y.offset);
       const panel = (s0: number, s1: number, y0: number, y1: number, name = 'wall', color = '#f2efe6', alpha?: number) => {
         if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return;
-        parts.push({ group: g, name, color, alpha, poly: rectAlong(a, d, s0, s1, n, off, off + t), y0, y1 });
+        // only solid wall reaching a corner is mitred; glass and lintels stop square at their opening
+        const m0 = s0 < 0.01 && name === 'wall' ? k0 : 0, m1 = s1 > e.len - 0.01 && name === 'wall' ? k1 : 0;
+        parts.push({ group: g, name, color, alpha, poly: rectAlong(a, d, s0, s1, n, off, off + t, m0, m1), y0, y1 });
       };
       let cur = 0;
       for (const o of ops) {

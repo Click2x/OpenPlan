@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildSample } from '../src/core/sample';
 import { buildSheetHtml, EXPORTERS, runExport, toGlb, buildMoverSheetHtml } from '../src/export';
 import { applyBatch, parseCommands, agentPrompt, VERB_DOCS, VERBS, READONLY, calibrateScale, recaptureRequests, buildModel3d, buildMeshes, parseLength, misreadHint, val } from '../src/core';
+import { toWorld, vecToWorld, pointInPoly } from '../src/core';
 import { applyVerb, parseHome, buildHome, validateHome, computeFit, solveAssembly, tfPoint, footprint, itemOf, V, Home } from '../src/core';
 
 const key = (p: V[]) => p.map(q => `${(q.x + 0).toFixed(1).replace('-0.0', '0.0')},${(q.y + 0).toFixed(1).replace('-0.0', '0.0')}`).sort().join('|');
@@ -166,6 +167,17 @@ describe('exports', () => {
     const m = buildMeshes(parts)[0]; let area = 0;
     for (let i = 0; i < m.indices.length; i += 3) { const [a, b, c] = [0, 1, 2].map(k => m.indices[i + k] * 3); area += Math.abs((m.positions[b] - m.positions[a]) * (m.positions[c + 2] - m.positions[a + 2]) - (m.positions[c] - m.positions[a]) * (m.positions[b + 2] - m.positions[a + 2])) / 2; }
     expect(area).toBeCloseTo(180 * 150 - 60 * 54, 3);
+  });
+  it('wall ends are mitred: no notch at any corner of any room', () => {
+    const hg = buildHome(home), parts = buildModel3d(home, hg, { furniture: false }).filter(p => p.name === 'wall');
+    for (const rg of hg.rooms) {
+      const ws = parts.filter(p => p.group === rg.room.name), E = rg.edges;
+      for (const e of E) {
+        const prev = E[(e.i + E.length - 1) % E.length], out = vecToWorld(hg, rg.room.id, { x: -(e.nIn.x + prev.nIn.x), y: -(e.nIn.y + prev.nIn.y) });
+        const q = toWorld(hg, rg.room.id, e.a), probe = { x: q.x + out.x * rg.thickness * 0.6, y: q.y + out.y * rg.thickness * 0.6 };
+        expect(ws.some(w => pointInPoly(probe, w.poly) !== 'out'), `${rg.room.name} corner at start of ${e.id}`).toBe(true);
+      }
+    }
   });
   it('glb is structurally valid glTF 2.0 in meters', () => {
     const f = runExport(home, 'model-glb', { furniture: true })[0].data as Uint8Array, dv = new DataView(f.buffer, f.byteOffset);
