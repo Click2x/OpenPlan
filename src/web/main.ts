@@ -109,8 +109,9 @@ async function exportNow(id: string, mode: 'file' | 'pdf' | 'png', opts: object)
 $('#undo').addEventListener('click', async () => { await undoLast(); draw(); });
 const SHORTCUTS: [string, string][] = [['A', 'Arrange rooms: drag a room; R / Shift+R turn it, F mirrors it, arrows nudge it'], ['V / C / N', 'Move, Circle, Note tools'], ['R / Shift+R', 'Rotate selected piece 90°'], ['F', 'Flip (mirror) selected piece'], ['D', 'Duplicate selected piece'],
   ['S', 'Find a spot: move selected piece to the best clear place in its room'], ['Arrows', 'Nudge 0.5 in (Shift: 6 in)'], ['Delete', 'Remove selected piece'], ['M', 'Switch feet / metres'], ['Ctrl+Z', 'Undo'], ['?', 'This list']];
-function toggleHelp(force?: boolean) { const el = $('#help'); const on = force ?? el.hidden; el.hidden = !on; if (on) el.innerHTML = `<div class="card"><h3>Keyboard shortcuts</h3><table>${SHORTCUTS.map(([k, d]) => `<tr><td><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</table><small>Click anywhere to close</small></div>`; }
-$('#help').addEventListener('click', () => toggleHelp(false)); $('#keys').addEventListener('click', () => toggleHelp());
+function toggleHelp(force?: boolean) { const el = $('#help'); const on = force ?? el.hidden; el.hidden = !on; el.dataset.kind = on ? 'keys' : ''; if (on) el.innerHTML = `<div class="card"><h3>Keyboard shortcuts</h3><table>${SHORTCUTS.map(([k, d]) => `<tr><td><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</table><small>Click anywhere to close</small></div>`; }
+// the shortcuts card closes on any click; dialogs (AI, walls, crop) only on a click outside them
+$('#help').addEventListener('click', e => { if ($('#help').dataset.kind === 'keys' || e.target === $('#help')) toggleHelp(false); }); $('#keys').addEventListener('click', () => toggleHelp());
 function setArrange(on: boolean) {
   state.arrange = on; if (!on) state.selRoom = null; $('#arrange').classList.toggle('on', on);
   toast(on ? 'Arrange rooms: drag a room to move it. R turns it, F mirrors it, arrows nudge it. Edges snap flush to neighbours.' : 'Back to furniture'); plan.render(); refresh('lite');
@@ -178,6 +179,7 @@ panel.addEventListener('click', e => {
   else if (a === 'flipRoom') { act('flip_room', { room: d.room }); act('solve_assembly', {}); toast(`Mirrored ${d.room} and re-aligned. Check the orientation question again.`); draw(); }
   else if (a === 'resolve') { act('resolve_annotation', { id: d.id }); draw(); }
   else if (a === 'confirmEdge') { act('set_edge', { room: d.room, edge: d.edge, length: Number(d.len), src: 'measured', conf: 1 }); draw(); }
+  else if (a === 'crop') openCrop(d.item!, d.asset!);
   else if (a === 'place') placeFromForm();
   else if (a === 'addRoom') addRoomFromForm();
   else if (a === 'addItem') addItemFromForm();
@@ -205,7 +207,8 @@ function tabFit(): string {
       <div class="row" style="margin:6px 0"><button data-act="rotate">Rotate (R)</button><button data-act="flip">Flip (F)</button><button data-act="remove">Remove</button>
       ${it.variants ? `<select data-variant="1"><option value="">default footprint</option>${Object.keys(it.variants).map(k => `<option ${sel.variant === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}</div>
       <div class="muted">at ${sel.x}, ${sel.y} · rot ${sel.rot}°${sel.flip ? ' · flipped' : ''} · arrows nudge 0.5 in (Shift 6 in)</div>
-      ${r.issues.map(i => `<div class="issue ${i.severity}">${esc(i.message)}</div>`).join('') || '<div class="muted">No problems.</div>'}</div>`;
+      ${r.issues.map(i => `<div class="issue ${i.severity}">${esc(i.message)}</div>`).join('') || '<div class="muted">No problems.</div>'}
+      ${it.product?.images.length ? `<div class="photos">${it.product.images.map(im => `<figure><img src="/api/asset/${encodeURIComponent(im.asset)}" alt=""><figcaption>${esc(im.role)}${im.crop ? ' · cropped' : ''}${im.cutout ? ' · cut out' : ''}</figcaption><button data-act="crop" data-item="${esc(it.id)}" data-asset="${esc(im.asset)}">Crop</button></figure>`).join('')}</div>` : ''}</div>`;
   } else h += `<div class="card muted">Drag a piece to try it. <b style="color:#d6453d">Red</b> = overlap, heater hit or outside the room. <b style="color:#c98a0a">Amber</b> = blocks a door swing, covers an outlet, or may not fit through the door.</div>`;
   const all = [...vr.issues.map(i => ({ ...i })), ...fit.issues];
   const groups: [string, typeof all][] = [['Problems', all.filter(i => i.severity === 'bad')], ['Warnings', all.filter(i => i.severity === 'warn')], ['Notes', all.filter(i => i.severity === 'info')]];
@@ -298,9 +301,48 @@ export type { Home };
 void val;
 load();
 
+// Crop a product photo: drag the box (or its corners) over the product. Saves with set_product_image, so the
+// sheet, the plan footprint and the 3D card show the product instead of the whole screenshot.
+function openCrop(itemId: string, assetId: string) {
+  const it = state.home.items.find(i => i.id === itemId), im = it?.product?.images.find(i => i.asset === assetId);
+  if (!it || !im) return;
+  const h = $('#help'); h.hidden = false; h.dataset.kind = 'dialog';
+  let c = { ...(im.crop ?? { x: 0, y: 0, w: 1, h: 1 }) };
+  h.innerHTML = `<div class="card cropper" style="max-width:760px"><h3>Crop: ${esc(it.name)} <small class="muted">(${esc(im.role)})</small></h3>
+    <div class="crop-stage"><img id="crop-img" src="/api/asset/${encodeURIComponent(assetId)}" alt="" draggable="false"><div id="crop-box"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+    <p class="muted">Drag the box over the product, or drag a corner. ${im.cutout ? 'Saving drops the cut-out made from the old crop: ask your AI to run cutout_image again.' : ''}</p>
+    <p><button id="crop-save">Save crop</button> <button id="crop-reset">Whole image</button> <button id="crop-close">Cancel</button></p></div>`;
+  const box = $('#crop-box') as HTMLElement, img = $('#crop-img') as HTMLImageElement;
+  const show = () => Object.assign(box.style, { left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%` });
+  show();
+  box.onpointerdown = (e: PointerEvent) => {
+    e.preventDefault(); box.setPointerCapture(e.pointerId);
+    const r = img.getBoundingClientRect(), h0 = (e.target as HTMLElement).dataset.h, start = { ...c }, x0 = e.clientX, y0 = e.clientY, MIN = 0.03;
+    box.onpointermove = (m: PointerEvent) => {
+      const dx = (m.clientX - x0) / r.width, dy = (m.clientY - y0) / r.height, cl = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+      if (!h0) c = { ...start, x: cl(start.x + dx, 0, 1 - start.w), y: cl(start.y + dy, 0, 1 - start.h) };
+      else {
+        let { x, y, w, h: hh } = start;
+        if (h0.includes('w')) { const nx = cl(x + dx, 0, x + w - MIN); w += x - nx; x = nx; } else w = cl(w + dx, MIN, 1 - x);
+        if (h0.includes('n')) { const ny = cl(y + dy, 0, y + hh - MIN); hh += y - ny; y = ny; } else hh = cl(hh + dy, MIN, 1 - y);
+        c = { x, y, w, h: hh };
+      }
+      show();
+    };
+    box.onpointerup = () => { box.onpointermove = null; };
+  };
+  $('#crop-reset').onclick = () => { c = { x: 0, y: 0, w: 1, h: 1 }; show(); };
+  $('#crop-close').onclick = () => { h.hidden = true; };
+  $('#crop-save').onclick = () => {
+    const r4 = (v: number) => Math.round(v * 1e4) / 1e4, whole = c.x < 0.002 && c.y < 0.002 && c.w > 0.996 && c.h > 0.996;
+    const res = act('set_product_image', { item: itemId, asset: assetId, role: im.role, ...(!whole && { crop: { x: r4(c.x), y: r4(c.y), w: r4(c.w), h: r4(c.h) } }) });
+    if (res?.ok) { toast(whole ? 'Crop removed' : 'Crop saved'); h.hidden = true; draw(); } else toast(res?.message ?? 'Could not save the crop');
+  };
+}
+
 // "Add with AI": for people without a local agent. Copy the instructions into any chat assistant, paste its reply back.
 function openAi() {
-  const h = $('#help'); h.hidden = false;
+  const h = $('#help'); h.hidden = false; h.dataset.kind = 'dialog';
   h.innerHTML = `<div class="card" style="max-width:640px"><h3>Add things with your AI</h3>
   <ol><li>Copy the instructions, paste them into any assistant (Claude, ChatGPT, Gemini, a local model) along with your sketches, photos and measurements.</li>
   <li>Paste its whole reply here and press Apply.</li></ol>
@@ -325,7 +367,7 @@ $('#ai').onclick = openAi;
 
 // "Wall dimensions": one form with every wall of every room. Type what the tape says, watch each room close or not.
 function openWalls() {
-  const h = $('#help'); h.hidden = false;
+  const h = $('#help'); h.hidden = false; h.dataset.kind = 'dialog';
   const rooms = state.home.rooms;
   const sec = rooms.map(r => {
     const rg = state.hg.byId.get(r.id)!, pts = rg.poly, xs = pts.map(p => p.x), ys = pts.map(p => p.y);

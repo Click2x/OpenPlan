@@ -87,7 +87,9 @@ export function setProductImage(h: Home, a: z.infer<typeof SET_PRODUCT_IMAGE>): 
   if (!h.assets.some(x => x.id === a.asset)) throw new Error(`no asset ${a.asset}; import it first (import_image)`);
   it.product ??= { dims: [], images: [] };
   if (a.cutout && !h.assets.some(x => x.id === a.cutout)) throw new Error(`no asset ${a.cutout}`);
-  it.product.images = it.product.images.filter(i => i.asset !== a.asset).concat({ asset: a.asset, role: a.role, ...(a.crop && { crop: a.crop }), ...(a.cutout && { cutout: a.cutout }) });
+  // re-cropping keeps the image's place in the list (the first hero is the one shown)
+  const entry = { asset: a.asset, role: a.role, ...(a.crop && { crop: a.crop }), ...(a.cutout && { cutout: a.cutout }) }, at = it.product.images.findIndex(i => i.asset === a.asset);
+  if (at >= 0) it.product.images[at] = entry; else it.product.images.push(entry);
   if (a.color) { it.color = a.color; for (const p of it.parts) p.color = a.color; }
   if (a.face) {
     const p = typeof a.face.part === 'number' ? it.parts[a.face.part] : it.parts.find(q => q.name === a.face!.part);
