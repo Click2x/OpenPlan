@@ -63,3 +63,24 @@ describe('tightest-clearance dimension line', () => {
     expect((html.match(/class="measure"/g) ?? []).length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('plan margin cards', () => {
+  it('one card per product piece in the room, with a leader, and the photo only when given', async () => {
+    const { planSvg, planCards } = await import('../src/export/planSvg');
+    const { withLayout } = await import('../src/core');
+    const h = withLayout(demo(), 'dino_horstors');
+    const it = h.items.find(i => i.id === 'horstors')!;
+    h.assets.push({ id: 'img_test', file: 'assets/x.png', mime: 'image/png', w: 400, h: 300, bytes: 10, sha256: 'x', origin: 'user-upload' } as never);
+    it.product!.images.push({ asset: 'img_test', role: 'hero' } as never);
+    const plain = planCards(h, { roomIds: ['junie'] });
+    expect(plain.map(c => c.placement).sort()).toEqual(['p_dino', 'p_dresser', 'p_toys'].sort());
+    expect(plain.every(c => !c.image)).toBe(true);
+    const withPhoto = planCards(h, { roomIds: ['junie'], assets: { img_test: 'data:image/png;base64,AAAA' } });
+    expect(withPhoto.find(c => c.placement === 'p_toys')!.image).toBeDefined();
+    const svg = planSvg(h, { roomIds: ['junie'], furniture: true, cards: withPhoto }).svg;
+    expect((svg.match(/class="plan-card"/g) ?? []).length).toBe(3);
+    expect(svg).toContain('data:image/png;base64,AAAA');
+    const w = (s: string) => +s.match(/viewBox="[^ ]+ [^ ]+ ([^ ]+)/)![1];
+    expect(w(svg)).toBeGreaterThan(w(planSvg(h, { roomIds: ['junie'], furniture: true }).svg) + 100);
+  });
+});

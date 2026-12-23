@@ -4,7 +4,7 @@ import { buildHome, buildModel3d, buildMeshes, computeFit } from '../core';
 import { buildComparisonHtml } from './comparison';
 import { buildSheetHtml } from './sheet';
 import { buildMoverSheetHtml } from './movers';
-import { planSvg } from './planSvg';
+import { planSvg, planCards } from './planSvg';
 import { toGlb } from './glb';
 import { toObj } from './obj';
 import { toDxf } from './dxf';
@@ -14,7 +14,7 @@ import { buildViewerHtml } from './viewer';
 import { boxLabelsHtml } from './labels';
 import { csvRooms, csvOpenings, csvInventory, csvQuestions } from './csv';
 
-export interface ExportOptions { viewerBundle?: string; furniture?: boolean; address?: string; title?: string; preparedBy?: string; dims?: boolean; scale?: number ; layouts?: string[]; room?: string; assets?: Record<string, string>; renders?: Record<string, { label: string; src: string }[]>; date?: string }
+export interface ExportOptions { viewerBundle?: string; furniture?: boolean; address?: string; title?: string; preparedBy?: string; dims?: boolean; scale?: number ; layouts?: string[]; room?: string; assets?: Record<string, string>; renders?: Record<string, { label: string; src: string }[]>; date?: string; /** plan-svg: product cards in the margin */ cards?: boolean }
 export interface ExportFile { name: string; mime: string; data: string | Uint8Array }
 /** post: this file is a page/drawing that an environment can turn into a PDF or PNG (browser print / headless Chromium). */
 export interface Exporter { id: string; label: string; description: string; uses: string[]; ext: string; post?: 'pdf' | 'png'; furnitureOption?: boolean; run(home: Home, o: ExportOptions): ExportFile[] }
@@ -44,7 +44,7 @@ export const EXPORTERS: Exporter[] = [
     run: (h, o) => text(`${slug(h.name)}-comparison.html`, 'text/html', buildComparisonHtml(h, { layouts: o.layouts, room: o.room, title: o.title, preparedBy: o.preparedBy, assets: o.assets, renders: o.renders, date: o.date })) },
   { id: 'plan-svg', label: 'Plan drawing (SVG)', ext: 'svg', post: 'png', furnitureOption: true, uses: ['marketing', 'web', 'designers', 'presentations'],
     description: 'Vector floor plan. Edit in Figma/Illustrator/Inkscape or drop into a website.',
-    run: (h, o) => text(`${slug(h.name)}-plan.svg`, 'image/svg+xml', planSvg(h, { furniture: o.furniture, items: 'names', dims: o.dims, background: '#ffffff', scale: o.scale }).svg) },
+    run: (h, o) => text(`${slug(h.name)}-plan.svg`, 'image/svg+xml', planSvg(h, { furniture: o.furniture, items: 'names', dims: o.dims, background: '#ffffff', scale: o.scale, ...(o.cards && o.furniture && { cards: planCards(h, { roomIds: o.room ? [o.room] : undefined, assets: o.assets }), roomIds: o.room ? [o.room] : undefined }) }).svg) },
   { id: 'plan-dxf', label: 'CAD drawing (DXF)', ext: 'dxf', furnitureOption: true, uses: ['architects', 'contractors', 'planners', 'permits'],
     description: 'Layered 2D plan in inches: walls, doors, swing arcs, windows, dimensions, optional furniture.',
     run: (h, o) => text(`${slug(h.name)}-plan.dxf`, 'application/dxf', toDxf(h, { furniture: o.furniture, dims: o.dims })) },

@@ -1,8 +1,9 @@
 import type { Home } from '../core';
-import { closetWallQuads, fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, obstaclePoly, bbox, centroid, v, len, sub, mul, type V } from '../core';
+import { closetWallQuads, fmtLen, itemBBox, itemTop, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, obstaclePoly, bbox, centroid, v, len, sub, mul, type V } from '../core';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 export const ftin = (inches: number) => { const t = Math.round(inches); const f = Math.floor(t / 12); const i = t - f * 12; return i ? `${f}′ ${i}″` : `${f}′`; };
+const clip = (t: string, n: number) => t.length > n ? t.slice(0, n - 1) + '…' : t;
 const P = (p: V) => `${+p.x.toFixed(2)},${+(-p.y).toFixed(2)}`;
 const path = (pts: V[]) => 'M' + pts.map(P).join('L') + 'Z';
 
@@ -14,6 +15,20 @@ export interface PlanSvgOptions {
   /** placement ids drawn with a dark outline */ highlight?: string[];
   /** placement id -> image drawn faintly inside the footprint. Only the comparison sheet passes these. */ images?: Record<string, PlanImage>;
   /** dimension lines across gaps (world plan coords), e.g. the tightest clearance from compare_layouts */ measure?: Measure[];
+  /** product cards in a column right of the plan, each with a leader line to its piece */ cards?: PlanCard[];
+}
+export interface PlanCard { placement: string; title: string; sub?: string; image?: PlanImage }
+const CARD_W = 104, CARD_H = 30, CARD_GAP = 5;
+/** Cards for the pieces that have a product (or every piece when none do). Photos only for assets given in assets (asset id -> URI). */
+export function planCards(home: Home, o: { roomIds?: string[]; assets?: Record<string, string> } = {}): PlanCard[] {
+  const pls = home.placements.filter(p => !o.roomIds || o.roomIds.includes(p.room)).map(p => ({ p, it: itemOf(home, p) })).filter(x => x.it);
+  const withProduct = pls.filter(x => x.it!.product);
+  return (withProduct.length ? withProduct : pls).map(({ p, it }) => {
+    const bb = itemBBox(it!, p.variant), hero = it!.product?.images.find(i => ['hero', 'front', 'side', 'lifestyle'].includes(i.role));
+    const a = hero && home.assets.find(x => x.id === hero.asset), href = hero && o.assets?.[hero.asset];
+    const r = (x: number) => Math.round(x * 10) / 10;
+    return { placement: p.id, title: it!.name, sub: `${r(bb.w)} × ${r(bb.d)} × ${r(itemTop(it!, p.variant))} in`, ...(a && href && { image: { href, w: a.w, h: a.h, crop: hero!.crop } }) };
+  });
 }
 export interface Measure { a: V; b: V; label: string; tone?: 'ok' | 'warn' | 'bad' }
 const TONE = { ok: '#2f7d64', warn: '#b45309', bad: '#b91c1c' } as const;
@@ -87,15 +102,34 @@ export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
     out.push(`<text x="${m.x}" y="${-m.y + 2}" text-anchor="middle" font-size="5.5" fill="${e.conf < 0.8 ? '#b9780a' : '#8c8672'}">${L(e.len)}${e.conf < 0.8 ? '*' : ''}</text>`);
   }
   for (const m of o.measure ?? []) out.push(measureSvg(m));
+  // cards stacked in the order their pieces sit from top to bottom, so leader lines do not cross
+  const cards = (o.cards ?? []).map(cd => {
+    const pl = home.placements.find(p => p.id === cd.placement), it = pl && itemOf(home, pl);
+    const pts = it ? footprint(it, pl!).flatMap(q => polyToWorld(hg, pl!.room, q)) : [];
+    return { cd, pts, at: pts.length ? centroid(pts) : undefined };
+  }).filter(x => x.at).sort((x, y) => y.at!.y - x.at!.y);
+  const cx0 = b.x1 + pad + 4, stackH = cards.length * (CARD_H + CARD_GAP) - CARD_GAP, top0 = -(b.y1 + b.y0) / 2 - stackH / 2;
+  cards.forEach(({ cd, pts }, k) => {
+    const y = top0 + k * (CARD_H + CARD_GAP), img = cd.image ? 26 : 0;
+    // the leader leaves the piece from its edge nearest the card, clear of the name in its middle
+    const anchor = v(cx0, -(y + CARD_H / 2));
+    const at = pts.reduce((m, q) => len(sub(q, anchor)) < len(sub(m, anchor)) ? q : m, pts[0]);
+    out.push(`<g class="plan-card"><path d="M${at!.x},${-at!.y}L${cx0},${y + CARD_H / 2}" stroke="#6b6757" stroke-width=".5" fill="none"/><circle cx="${at!.x}" cy="${-at!.y}" r="1.4" fill="#26241f"/>`
+      + `<rect x="${cx0}" y="${y}" width="${CARD_W}" height="${CARD_H}" rx="3" fill="#fff" stroke="#c9c2b0" stroke-width=".6"/>`
+      + (cd.image ? imageSvg(cd.image, cx0 + 2, y + 2, 26, 26, 'meet') : '')
+      + `<text x="${cx0 + 4 + img}" y="${y + 12}" font-size="6.2" font-weight="700" fill="#26241f">${esc(clip(cd.title, cd.image ? 22 : 30))}</text>`
+      + (cd.sub ? `<text x="${cx0 + 4 + img}" y="${y + 21}" font-size="5.2" fill="#6b6757">${esc(cd.sub)}</text>` : '') + '</g>');
+  });
+  const extra = cards.length ? CARD_W + 8 : 0;
   const sx = b.x0 - pad + 8, sy = -(b.y0 - pad + 10);
   out.push(`<path d="M${sx},${sy}h${sys === 'metric' ? 39.37 : 60}" stroke="#2b2924" stroke-width="1.5"/><text x="${sx}" y="${sy - 3}" font-size="6" fill="#2b2924">${sys === 'metric' ? '1 m' : '5′'}</text>`);
   const nAng = (home.north ?? 90) - 90;
   // tight crops (comparison sheet) have no room above the plan: put the arrow in the right margin instead of on the wall
   const [nx, ny] = pad >= 30 ? [b.x1 + pad - 14, -(b.y1 + pad - 16)] : [b.x1 + pad / 2 + 1, -b.y1 + 14];
   out.push(`<g transform="translate(${nx} ${ny}) rotate(${-nAng})"><path d="M0,-9L4,5L0,2L-4,5Z" fill="#2b2924"/><text y="-12" text-anchor="middle" font-size="7" font-weight="700">N</text></g>`);
-  const viewBox = `${b.x0 - pad} ${-(b.y1 + pad)} ${b.x1 - b.x0 + pad * 2} ${b.y1 - b.y0 + pad * 2}`;
-  const bg = o.background ? `<rect x="${b.x0 - pad}" y="${-(b.y1 + pad)}" width="${b.x1 - b.x0 + pad * 2}" height="${b.y1 - b.y0 + pad * 2}" fill="${o.background}"/>` : '';
-  const vw = b.x1 - b.x0 + pad * 2, vh = b.y1 - b.y0 + pad * 2;
+  const vw = b.x1 - b.x0 + pad * 2 + extra, vh = Math.max(b.y1 - b.y0 + pad * 2, stackH + 10), vy = Math.min(-(b.y1 + pad), top0 - 5);
+  const viewBox = `${b.x0 - pad} ${vy} ${vw} ${vh}`;
+  const bg = o.background ? `<rect x="${b.x0 - pad}" y="${vy}" width="${vw}" height="${vh}" fill="${o.background}"/>` : '';
   const phys = o.scale && o.scale > 0 ? ` width="${+(vw / o.scale).toFixed(3)}in" height="${+(vh / o.scale).toFixed(3)}in"` : '';
   return { svg: `<svg viewBox="${viewBox}"${phys} xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">${bg}${out.join('')}</svg>`, viewBox, numbering };
 }

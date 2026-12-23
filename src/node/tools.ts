@@ -100,13 +100,16 @@ export const TOOLS: Tool[] = [
       layouts: z.array(z.string()).optional().describe('comparison-sheet: layouts to compare (default all)'),
       room: z.string().optional().describe('comparison-sheet: the room (default: the one whose furniture differs)'),
       renders: z.array(z.string()).optional().describe('comparison-sheet: view presets per layout, {room} is filled in. Default ["doorway:{room}"]; [] for none'),
+      cards: z.boolean().optional().describe('plan-svg with furniture: a card per product (name, size) in the margin with a leader line to the piece; room narrows the plan to one room'),
+      photos: z.boolean().optional().describe('plan-svg cards: include the product photos (household use only, do not publish)'),
     }),
     description: 'Export the home: comparison-sheet (saved layouts side by side with product photos, renders and verdicts), listing sheet, move plan, box labels, plan SVG/DXF, 3D models (GLB, OBJ, USDZ, IFC), shareable viewer, CSVs, JSON. Sanitised unless asked: no photos, notes or address, and no furniture without furniture:true. id "list" describes every format.',
     run: async (dir, a) => {
       if (a.id === 'list') return { ok: true, message: `${EXPORTERS.length} formats`, data: EXPORTERS.map(e => ({ id: e.id, label: e.label, file: e.ext + (e.post ? ` (+ post:${e.post})` : ''), for: e.uses, about: e.description })) };
-      const extra: Partial<Awaited<ReturnType<typeof comparisonInputs>>> = a.id === 'comparison-sheet' ? await comparisonInputs(dir, a) : {};
-      const files = await exportFiles(dir, a.id, a.out, { furniture: a.furniture, address: a.address, title: a.title, preparedBy: a.preparedBy, dims: a.dims, scale: a.scale, ...extra }, a.post);
-      const photos = a.id === 'comparison-sheet' && Object.keys(extra.assets ?? {}).length > 0;
+      const extra: Partial<Awaited<ReturnType<typeof comparisonInputs>>> = a.id === 'comparison-sheet' ? await comparisonInputs(dir, a)
+        : a.id === 'plan-svg' && a.cards ? { room: a.room, ...(a.photos && { assets: photoUris(dir, loadHome(dir)) }) } : {};
+      const files = await exportFiles(dir, a.id, a.out, { furniture: a.furniture, address: a.address, title: a.title, preparedBy: a.preparedBy, dims: a.dims, scale: a.scale, cards: a.cards, ...extra }, a.post);
+      const photos = ['comparison-sheet', 'plan-svg'].includes(a.id) && Object.keys(extra.assets ?? {}).length > 0;
       return { ok: true, message: `exported ${a.id}`, files, images: a.post === 'png' ? files : undefined, data: { includes: { furniture: !!a.furniture || ['mover-sheet', 'csv-inventory', 'home-json', 'comparison-sheet'].includes(a.id), address: !!a.address, photos, notes: a.id === 'home-json' }, ...(photos && { note: 'contains product photos: personal use, do not publish' }) } };
     },
   }),
