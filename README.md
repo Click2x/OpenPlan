@@ -48,6 +48,9 @@ npm test                         # 64 tests: geometry, assembly solver, fit chec
 - **Views**: camera presets resolved from the plan (`doorway:<room>`, `corner:<room>`, `top:<room>`, `iso:<room>`, `elevation:<room>/<edge>`), saved views (`add_view`), and `resolve_view` to see where a camera stands and what it sees without rendering.
 - `render_view` draws PNGs so the agent can check its own work: presets `orbit`, `top`, `plan`, or `eye` with `x`, `y`, `yaw` (degrees, 0 = north). Pass `views: [...]` to batch. It uses a small snapshot page in headless Chromium (Playwright's browser, or your installed Chrome / Edge); no dev server. Over MCP the images come back attached. `hs render plan|3d|top` is a shorthand.
 
+## Before the Box: the free Claude kit (rough test version)
+`kit/before-the-box/` is a Claude skill that answers "will this fit?" from two photos and three tape measurements, before anything is ordered. Claude reads the listing and photos; the same engine as the app does the math (`src/kit`), bundled into one file that needs only Node. `npm run build:kit` writes `dist/kit/before-the-box.zip`, ready for Claude's "Upload skill". It handles rectangular rooms, and it doesn't check turns in hallways, on stairs or in elevators. The allowance for sizes guessed from photos (10%, at least 3 in) is an assumption until real rooms are scored with its "photo test".
+
 ## Known limits (MVP)
 - Sketch and photo reading is the agent's job (via verbs). The app does no image processing.
 - Fit checks are 2D. Door passage ignores tilting and corner turns, so it is conservative.

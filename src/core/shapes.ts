@@ -32,6 +32,17 @@ export function overallDims(dims: Dim[]): { long: number; short: number; height:
   return { long: Math.max(...plan), short: Math.min(...plan), height: H! };
 }
 
+function sofaParts(long: number, short: number, H: number, listed: (re: RegExp) => number | undefined): PartOut[] {
+  const T = TYPICAL;
+  const bd = T.sofaBack, aw = T.sofaArm, armH = listed(/arm.*height|height.*arm/i), seat = listed(/seat.*height|height.*seat/i);
+  const ah = Math.min(H, armH ?? T.sofaArmH), sd = r1(short - bd);
+  return [
+    { name: 'back', x: 0, y: sd, w: long, d: bd, h: H, src: 'default', note: `typical ${bd} in deep back` },
+    ...(['left', 'right'] as const).map(s => ({ name: `${s} arm`, x: s === 'left' ? 0 : r1(long - aw), y: 0, w: aw, d: sd, h: ah, src: 'default' as const, note: `typical ${aw} in wide arm${armH === undefined ? ` at ${ah} in` : ''}` })),
+    { name: 'seat', x: aw, y: 0, w: r1(long - 2 * aw), d: sd, h: Math.min(H, seat ?? T.sofaSeat), src: 'default', note: `${long} - 2 x ${aw} arms, ${short} - ${bd} back${seat === undefined ? `; typical seat ${T.sofaSeat} in` : ''}` },
+  ];
+}
+
 /** Boxes for one piece from its listed dimensions. */
 export function shapeParts(kind: ShapeKind, dims: Dim[]): PartOut[] {
   const { long, short, height: H } = overallDims(dims);
@@ -60,13 +71,9 @@ export function shapeParts(kind: ShapeKind, dims: Dim[]): PartOut[] {
     return parts;
   }
   if (kind === 'sofa') {
-    const bd = T.sofaBack, aw = T.sofaArm, armH = listed(/arm.*height|height.*arm/i), seat = listed(/seat.*height|height.*seat/i);
-    const ah = Math.min(H, armH ?? T.sofaArmH), sd = r1(short - bd);
-    return [
-      { name: 'back', x: 0, y: sd, w: long, d: bd, h: H, src: 'default', note: `typical ${bd} in deep back` },
-      ...(['left', 'right'] as const).map(s => ({ name: `${s} arm`, x: s === 'left' ? 0 : r1(long - aw), y: 0, w: aw, d: sd, h: ah, src: 'default' as const, note: `typical ${aw} in wide arm${armH === undefined ? ` at ${ah} in` : ''}` })),
-      { name: 'seat', x: aw, y: 0, w: r1(long - 2 * aw), d: sd, h: Math.min(H, seat ?? T.sofaSeat), src: 'default', note: `${long} - 2 x ${aw} arms, ${short} - ${bd} back${seat === undefined ? `; typical seat ${T.sofaSeat} in` : ''}` },
-    ];
+    // an armchair can be deeper than it is wide, so a listed width and depth win over long and short
+    const w0 = labelled(dims, /width|\bwide\b/i), d0 = labelled(dims, /depth|\bdeep\b/i), own = w0 !== undefined && d0 !== undefined;
+    return sofaParts(own ? w0 : long, own ? d0 : short, H, listed);
   }
   // one box: tables, desks, bookcases, dressers. Overall sizes are on the listing, so nothing is assumed.
   // Its width is what the listing calls width: a narrow dresser can be deeper than it is wide.

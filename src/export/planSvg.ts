@@ -16,6 +16,7 @@ export interface PlanSvgOptions {
   /** placement id -> image drawn faintly inside the footprint. Only the comparison sheet passes these. */ images?: Record<string, PlanImage>;
   /** dimension lines across gaps (world plan coords), e.g. the tightest clearance from compare_layouts */ measure?: Measure[];
   /** product cards in a column right of the plan, each with a leader line to its piece */ cards?: PlanCard[];
+  /** false when nobody said which way is north */ compass?: boolean;
 }
 export interface PlanCard { placement: string; title: string; sub?: string; image?: PlanImage }
 const CARD_W = 104, CARD_H = 30, CARD_GAP = 5;
@@ -126,7 +127,7 @@ export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
   const nAng = (home.north ?? 90) - 90;
   // tight crops (comparison sheet) have no room above the plan: put the arrow in the right margin instead of on the wall
   const [nx, ny] = pad >= 30 ? [b.x1 + pad - 14, -(b.y1 + pad - 16)] : [b.x1 + pad / 2 + 1, -b.y1 + 14];
-  out.push(`<g transform="translate(${nx} ${ny}) rotate(${-nAng})"><path d="M0,-9L4,5L0,2L-4,5Z" fill="#2b2924"/><text y="-12" text-anchor="middle" font-size="7" font-weight="700">N</text></g>`);
+  if (o.compass !== false) out.push(`<g transform="translate(${nx} ${ny}) rotate(${-nAng})"><path d="M0,-9L4,5L0,2L-4,5Z" fill="#2b2924"/><text y="-12" text-anchor="middle" font-size="7" font-weight="700">N</text></g>`);
   const vw = b.x1 - b.x0 + pad * 2 + extra, vh = Math.max(b.y1 - b.y0 + pad * 2, stackH + 10), vy = Math.min(-(b.y1 + pad), top0 - 5);
   const viewBox = `${b.x0 - pad} ${vy} ${vw} ${vh}`;
   const bg = o.background ? `<rect x="${b.x0 - pad}" y="${vy}" width="${vw}" height="${vh}" fill="${o.background}"/>` : '';

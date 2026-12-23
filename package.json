@@ -9,6 +9,7 @@
     "build:viewer": "vite build -c vite.viewer.config.ts",
     "build:snapshot": "vite build -c vite.snapshot.config.ts",
     "build": "vite build -c vite.viewer.config.ts && vite build -c vite.snapshot.config.ts && vite build",
+    "build:kit": "tsx tools/build-kit.ts",
     "test": "vitest run",
     "hs": "tsx src/cli/hs.ts",
     "mcp": "tsx src/mcp/server.ts",

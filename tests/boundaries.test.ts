@@ -16,6 +16,9 @@ describe('import boundaries', () => {
   it('src/export imports only core and itself', () => {
     for (const f of files('src/export')) for (const i of imports(f)) expect(i.startsWith('./') || i.startsWith('../core'), `${f} imports ${i}`).toBe(true);
   });
+  it('src/kit imports only core, export, zod and itself; only its entry file touches the disk', () => {
+    for (const f of files('src/kit')) for (const i of imports(f)) expect(i === 'zod' || /^\.\/|^\.\.\/(core|export)/.test(i) || (f.endsWith('main.ts') && i === 'node:fs'), `${f} imports ${i}`).toBe(true);
+  });
   it('the viewer and snapshot bundles never import the web app', () => {
     for (const f of [...files('src/viewer'), ...files('src/snapshot')]) for (const i of imports(f)) expect(i.includes('/web'), `${f} imports ${i}`).toBe(false);
   });
