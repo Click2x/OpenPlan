@@ -1,14 +1,16 @@
 import type { Home } from './schema';
-import { buildHome, HomeG, footprint, obstaclePoly, itemBBox, itemOf, itemTop, partsOf, partZ, polyToWorld, weakEdges, RoomG, OpeningG } from './build';
-import { V, v, satDepth, polyInside, polysOverlap, polyDist, pointInPoly, segDist, bbox, sub, dot, mul, add } from './geom';
+import { buildHome, HomeG, toWorld, footprint, obstaclePoly, itemBBox, itemOf, itemTop, partsOf, partZ, polyToWorld, weakEdges, RoomG, OpeningG } from './build';
+import { V, v, satDepth, polyInside, polysOverlap, polyDist, polyClosest, segClosest, len, pointInPoly, segDist, bbox, sub, dot, mul, add } from './geom';
 
-export interface FitIssue { severity: 'bad' | 'warn' | 'info'; code: string; message: string; subjects: string[]; margin?: number; uncertain?: boolean }
+export interface FitIssue { severity: 'bad' | 'warn' | 'info'; code: string; message: string; subjects: string[]; margin?: number; uncertain?: boolean;
+  /** Where the gap is measured: its two ends in world plan coordinates (inches), for drawing a dimension line. */
+  span?: [V, V] }
 export type Status = 'ok' | 'warn' | 'bad';
 export interface Passage { placement: string; item: string; dims: [number, number, number]; route: string[]; tightest?: { door: string; clear: number; margin: number }; fits: boolean; fitsIfDoorsRemoved?: boolean }
 export interface FitReport {
   placements: Record<string, { status: Status; issues: FitIssue[] }>;
   issues: FitIssue[]; passage: Passage[];
-  walkways: { room: string; from: string; to: string; width: number }[];
+  walkways: { room: string; from: string; to: string; width: number; /** across the narrowest point, world coords */ span?: [V, V] }[];
 }
 const RED = new Set(['out-of-room', 'overlap', 'obstacle-hard', 'above-ceiling']);
 const NEAR_WINDOW = 6; // a part this close to a window wall counts as standing in front of it
@@ -86,9 +88,9 @@ export function computeFit(home: Home, hg: HomeG = buildHome(home), opts: { quic
   for (const p of ps) {
     const rg = hg.byId.get(p.room)!;
     for (const q of ps) if (q.room === p.room && q.id > p.id) {
-      let g = Infinity;
-      for (const x of p.parts) for (const y of q.parts) g = Math.min(g, polyDist(x, y));
-      if (g > 3 && g < MIN_WALK) push(p.id, { severity: 'info', code: 'narrow-gap', message: `${g.toFixed(1)} in between ${p.name} and ${q.name}.`, subjects: [p.id, q.id], margin: g });
+      let g = Infinity, at: [V, V] | undefined;
+      for (const x of p.parts) for (const y of q.parts) { const c = polyClosest(x, y); if (c.d < g && satDepth(x, y) <= 0) { g = c.d; at = [toWorld(hg, p.room, c.p), toWorld(hg, p.room, c.q)]; } }
+      if (g > 3 && g < MIN_WALK) push(p.id, { severity: 'info', code: 'narrow-gap', message: `${g.toFixed(1)} in between ${p.name} and ${q.name}.`, subjects: [p.id, q.id], margin: g, span: at });
     }
     let w = Infinity;
     for (const x of p.parts) for (const c of x) for (let i = 0; i < rg.poly.length; i++) w = Math.min(w, segDist(c, rg.poly[i], rg.poly[(i + 1) % rg.poly.length]));
@@ -169,14 +171,34 @@ function walkways(home: Home, hg: HomeG, rg: RoomG, ps: { id: string; name: stri
     }
     return best;
   };
+  // the pinch point of a path of width w: walk back from the far door through cells at least w wide to the first cell
+  // exactly w wide, then measure across it from the nearest solid point
+  const edgesAll: [V, V][] = [...rg.poly.map((p, i) => [p, rg.poly[(i + 1) % rg.poly.length]] as [V, V]), ...solid.flatMap(s => s.map((p, i) => [p, s[(i + 1) % s.length]] as [V, V]))];
+  const pinch = (best: Float32Array, ends: number[], w: number): [V, V] | undefined => {
+    let k = -1, bd = Infinity;
+    for (let m = 0; m < nx * ny; m++) if (!blocked[m] && best[m] >= w - 0.01 && Math.abs(width(m) - w) < 0.01) {
+      const cm = c(m % nx, (m / nx) | 0), dd = Math.min(...ends.map(e => len(sub(c(e % nx, (e / nx) | 0), cm))));
+      if (dd < bd) { bd = dd; k = m; }
+    }
+    if (k < 0) return undefined;
+    const ctr = c(k % nx, (k / nx) | 0);
+    let near = ctr, nd = Infinity;
+    for (const [a, b] of edgesAll) { const q = segClosest(ctr, a, b), l = len(sub(q, ctr)); if (l < nd) { nd = l; near = q; } }
+    if (nd < 1e-6) return undefined;
+    const u = mul(sub(near, ctr), 1 / nd);
+    // from the nearest solid point straight across, w long
+    const a = add(ctr, mul(u, w / 2)), b2 = add(ctr, mul(u, -w / 2));
+    return [toWorld(hg, rg.room.id, a), toWorld(hg, rg.room.id, b2)];
+  };
   const seeds = doors.map(seedsOf);
   doors.forEach((d, a) => {
     if (!seeds[a].length) { push(null, { severity: 'warn', code: 'door-blocked', message: `${rg.room.name}: furniture fills the space in front of door ${d.op.label ?? d.op.id}.`, subjects: [rg.room.id, d.op.id] }, rg.room.id); return; }
     const best = widest(seeds[a]);
     for (let b = a + 1; b < doors.length; b++) {
       const w = seeds[b].length ? Math.max(...seeds[b].map(k => best[k])) : -1;
-      rep.walkways.push({ room: rg.room.id, from: d.op.id, to: doors[b].op.id, width: Math.max(0, Math.round(w * 10) / 10) });
-      if (w < MIN_WALK) push(null, { severity: 'warn', code: 'walkway-narrow', message: `${rg.room.name}: path from ${d.op.label ?? d.op.id} to ${doors[b].op.label ?? doors[b].op.id} is ${w < 0 ? 'blocked' : `only ${w.toFixed(0)} in wide`} (want ${MIN_WALK}+).`, subjects: [rg.room.id, d.op.id, doors[b].op.id], margin: w }, rg.room.id);
+      const span = w > 0 ? pinch(best, seeds[b], w) : undefined;
+      rep.walkways.push({ room: rg.room.id, from: d.op.id, to: doors[b].op.id, width: Math.max(0, Math.round(w * 10) / 10), span });
+      if (w < MIN_WALK) push(null, { severity: 'warn', code: 'walkway-narrow', message: `${rg.room.name}: path from ${d.op.label ?? d.op.id} to ${doors[b].op.label ?? doors[b].op.id} is ${w < 0 ? 'blocked' : `only ${w.toFixed(0)} in wide`} (want ${MIN_WALK}+).`, subjects: [rg.room.id, d.op.id, doors[b].op.id], margin: w, span }, rg.room.id);
     }
     if (a === 0) for (const p of ps) { // can you walk up to each piece from the main door?
       let w = -1;

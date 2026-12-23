@@ -82,6 +82,18 @@ export function satDepth(a: V[], b: V[]): number {
   }
   return best;
 }
+/** Nearest point on segment ab to p. */
+export function segClosest(p: V, a: V, b: V): V {
+  const ab = sub(b, a), l2 = dot(ab, ab), t = l2 === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2));
+  return add(a, mul(ab, t));
+}
+/** The two nearest points of two polygons that do not overlap, and their distance. */
+export function polyClosest(a: V[], b: V[]): { p: V; q: V; d: number } {
+  let best = { p: a[0], q: b[0], d: Infinity };
+  for (const p of a) for (const [c, d] of edgesOf(b)) { const q = segClosest(p, c, d), l = len(sub(p, q)); if (l < best.d) best = { p, q, d: l }; }
+  for (const q of b) for (const [c, d] of edgesOf(a)) { const p = segClosest(q, c, d), l = len(sub(p, q)); if (l < best.d) best = { p, q, d: l }; }
+  return best;
+}
 export function polyDist(a: V[], b: V[]): number {
   if (satDepth(a, b) > 0) return 0;
   let m = Infinity;

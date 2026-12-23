@@ -1,6 +1,6 @@
 // Headless snapshot page: one canvas, no app chrome. Node loads this bundle with page.setContent and calls window.__render.
 import { createStage, buildContent, cameraFor, clipPlanes } from '../render/scene';
-import { addLabels, CHIP_CSS, declutter } from '../render/labels';
+import { addLabels, addMeasure, CHIP_CSS, declutter } from '../render/labels';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { parseHome, buildHome, computeFit } from '../core';
 import type { SnapshotSpec } from '../render/spec';
@@ -18,6 +18,7 @@ window.__render = async (s: SnapshotSpec) => {
   await Promise.race([ready, new Promise(r => setTimeout(r, 8000))]); // product photos decoded before the frame is taken
   // fit status shows as a floor outline and the chip colour, so the furniture keeps its own colours
   addLabels(st.content, home, hg, { only: c.visible, status, chips: !!s.labels, lift: cardTops });
+  for (const m of s.measure ?? []) addMeasure(st.content, m, !!s.labels);
   st.frame(bounds, home.north);
   // an elevation is a measured drawing: no raking sun shadows across the wall
   if (c.preset?.startsWith('elevation')) st.sun.castShadow = false;

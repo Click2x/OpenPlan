@@ -1,5 +1,5 @@
 import type { Home } from '../core';
-import { closetWallQuads, fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, obstaclePoly, bbox, centroid, v, type V } from '../core';
+import { closetWallQuads, fmtLen, buildHome, polyToWorld, toWorld, vecToWorld, footprint, itemOf, partsOf, obstaclePoly, bbox, centroid, v, len, sub, mul, type V } from '../core';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 export const ftin = (inches: number) => { const t = Math.round(inches); const f = Math.floor(t / 12); const i = t - f * 12; return i ? `${f}′ ${i}″` : `${f}′`; };
@@ -13,6 +13,22 @@ export interface PlanSvgOptions {
   /** fill furniture with its own colour (part or item colour) instead of neutral grey */ colors?: boolean;
   /** placement ids drawn with a dark outline */ highlight?: string[];
   /** placement id -> image drawn faintly inside the footprint. Only the comparison sheet passes these. */ images?: Record<string, PlanImage>;
+  /** dimension lines across gaps (world plan coords), e.g. the tightest clearance from compare_layouts */ measure?: Measure[];
+}
+export interface Measure { a: V; b: V; label: string; tone?: 'ok' | 'warn' | 'bad' }
+const TONE = { ok: '#2f7d64', warn: '#b45309', bad: '#b91c1c' } as const;
+/** A dimension line from a to b: ticks at both ends, the label in a pill at the middle. Plan SVG units (y down). */
+export function measureSvg(m: Measure): string {
+  const col = TONE[m.tone ?? 'warn'], A = v(m.a.x, -m.a.y), B = v(m.b.x, -m.b.y), d = len(sub(B, A));
+  if (d < 0.5) return '';
+  const u = mul(sub(B, A), 1 / d), n = v(-u.y, u.x), t = 2.2, mid = v((A.x + B.x) / 2, (A.y + B.y) / 2);
+  const tick = (p: V) => `M${p.x + n.x * t},${p.y + n.y * t}L${p.x - n.x * t},${p.y - n.y * t}`;
+  const w = m.label.length * 3.1 + 5;
+  // a gap narrower than its label gets the label beside the line, not over it
+  if (d < w + 4) { const k = Math.abs(n.x) * (w / 2 + 2) + Math.abs(n.y) * 6.5, s = n.y > 0 || (n.y === 0 && n.x > 0) ? -1 : 1; mid.x += n.x * k * s; mid.y += n.y * k * s; }
+  return `<g class="measure"><path d="M${A.x},${A.y}L${B.x},${B.y}${tick(A)}${tick(B)}" stroke="${col}" stroke-width=".9" fill="none"/>`
+    + `<rect x="${mid.x - w / 2}" y="${mid.y - 4.2}" width="${w}" height="8.4" rx="4.2" fill="#fff" stroke="${col}" stroke-width=".6"/>`
+    + `<text x="${mid.x}" y="${mid.y + 2.1}" text-anchor="middle" font-size="5.8" font-weight="700" fill="${col}">${esc(m.label)}</text></g>`;
 }
 /** An image (usually a data: URI) with its pixel size and an optional crop in 0..1 fractions. */
 export interface PlanImage { href: string; w: number; h: number; crop?: { x: number; y: number; w: number; h: number } }
@@ -70,6 +86,7 @@ export function planSvg(home: Home, o: PlanSvgOptions = {}): PlanSvg {
     const m = v((a.x + c.x) / 2 - n.x * (rg.thickness + 6), (a.y + c.y) / 2 - n.y * (rg.thickness + 6));
     out.push(`<text x="${m.x}" y="${-m.y + 2}" text-anchor="middle" font-size="5.5" fill="${e.conf < 0.8 ? '#b9780a' : '#8c8672'}">${L(e.len)}${e.conf < 0.8 ? '*' : ''}</text>`);
   }
+  for (const m of o.measure ?? []) out.push(measureSvg(m));
   const sx = b.x0 - pad + 8, sy = -(b.y0 - pad + 10);
   out.push(`<path d="M${sx},${sy}h${sys === 'metric' ? 39.37 : 60}" stroke="#2b2924" stroke-width="1.5"/><text x="${sx}" y="${sy - 3}" font-size="6" fill="#2b2924">${sys === 'metric' ? '1 m' : '5′'}</text>`);
   const nAng = (home.north ?? 90) - 90;

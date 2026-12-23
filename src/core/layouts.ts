@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Home } from './schema';
 import { buildHome, footprint, itemOf, partsOf, weakEdges } from './build';
 import { computeFit, type FitStandard } from './fit';
-import { polyArea } from './geom';
+import { polyArea, type V } from './geom';
 import { View } from './schema';
 
 export const SAVE_LAYOUT = z.object({ id: z.string(), name: z.string().optional(), note: z.string().optional() });
@@ -53,7 +53,7 @@ export interface LayoutSummary {
   id: string; name: string;
   pieces: { placement: string; item: string; name: string; room: string; status: string; issues: string[] }[];
   /** Narrowest gap that matters: walkways between doors, and gaps between pieces or a piece and a wall that are too small to walk. Inches. */
-  tightest?: { inches: number; what: string };
+  tightest?: { inches: number; what: string; /** the two ends of the gap, world plan coords */ span?: [V, V] };
   walkways: { from: string; to: string; width: number }[];
   doorPassage: { item: string; fits: boolean; door?: string; margin?: number }[];
   floorUsedPct?: number;
@@ -64,6 +64,19 @@ export interface LayoutSummary {
   unverified: string[];
 }
 
+/** Walkways and the narrowest gap that matters in one room (or the whole home): walkways between doors, and gaps
+ *  between pieces, or a piece and a wall, too small to walk. The gap carries its two ends for a dimension line. */
+export function gapsIn(home: Home, fit: ReturnType<typeof computeFit>, room?: string, pids: string[] = home.placements.filter(p => !room || p.room === room).map(p => p.id)) {
+  const inRoom = (r: string) => !room || r === room;
+  const doorName = (rm: string, id: string) => { const op = home.rooms.find(r => r.id === rm)?.openings.find(o => o.id === id); return op?.label ?? id; };
+  const walkways = fit.walkways.filter(w => inRoom(w.room)).map(w => ({ from: doorName(w.room, w.from), to: doorName(w.room, w.to), width: Math.round(w.width * 10) / 10, span: w.span }));
+  const gaps = fit.issues.filter(i => ['narrow-gap', 'walkway-narrow', 'access-narrow'].includes(i.code) && i.margin !== undefined && (!room || i.subjects.some(s => s === room || pids.includes(s))));
+  const cands = [...walkways.map(w => ({ inches: w.width, what: `walkway ${w.from} → ${w.to}`, span: w.span })), ...gaps.map(i => ({ inches: Math.round(i.margin! * 10) / 10, what: i.message, span: i.span }))];
+  return { walkways, tightest: cands.sort((x, y) => x.inches - y.inches)[0] as { inches: number; what: string; span?: [V, V] } | undefined };
+}
+/** Colour for a clearance: red under 18 in, amber under 24 in, green above. */
+export const gapTone = (inches: number): 'ok' | 'warn' | 'bad' => inches < 18 ? 'bad' : inches < 24 ? 'warn' : 'ok';
+
 export function compareLayouts(h: Home, a: z.infer<typeof COMPARE_LAYOUTS>): LayoutSummary[] {
   const ids = a.layouts ?? h.layouts.map(x => x.id);
   if (!ids.length) throw new Error('no layouts saved yet; save_layout each arrangement first');
@@ -72,11 +85,7 @@ export function compareLayouts(h: Home, a: z.infer<typeof COMPARE_LAYOUTS>): Lay
     const inRoom = (r: string) => !a.room || r === a.room;
     const pls = home.placements.filter(p => inRoom(p.room));
     const pieces = pls.map(p => { const it = itemOf(home, p); const r = fit.placements[p.id]; return { placement: p.id, item: p.item, name: it?.name ?? p.item, room: p.room, status: r?.status ?? 'ok', issues: (r?.issues ?? []).map(i => i.message) }; });
-    const doorName = (room: string, id: string) => { const op = home.rooms.find(r => r.id === room)?.openings.find(o => o.id === id); return op?.label ?? id; };
-    const walkways = fit.walkways.filter(w => inRoom(w.room)).map(w => ({ from: doorName(w.room, w.from), to: doorName(w.room, w.to), width: Math.round(w.width * 10) / 10 }));
-    const gaps = fit.issues.filter(i => ['narrow-gap', 'walkway-narrow', 'access-narrow'].includes(i.code) && i.margin !== undefined && (!a.room || i.subjects.some(s => s === a.room || pls.some(p => p.id === s))));
-    const cands = [...walkways.map(w => ({ inches: w.width, what: `walkway ${w.from} → ${w.to}` })), ...gaps.map(i => ({ inches: Math.round(i.margin! * 10) / 10, what: i.message }))];
-    const tightest = cands.sort((x, y) => x.inches - y.inches)[0];
+    const { walkways, tightest } = gapsIn(home, fit, a.room, pls.map(p => p.id));
     const doorPassage = fit.passage.filter(p => pls.some(q => q.id === p.placement)).map(p => ({ item: p.item, fits: p.fits, door: p.tightest?.door, margin: p.tightest?.margin }));
     let floorUsedPct: number | undefined;
     if (a.room) { const rg = hg.byId.get(a.room); if (rg) floorUsedPct = Math.round((pls.reduce((s, p) => { const it = itemOf(home, p); return s + (it ? footprint(it, p).reduce((t, q) => t + Math.abs(polyArea(q)), 0) : 0); }, 0) / rg.area) * 1000) / 10; }
@@ -88,6 +97,6 @@ export function compareLayouts(h: Home, a: z.infer<typeof COMPARE_LAYOUTS>): Lay
       if (pics.length) unverified.push(`${it.name}: ${pics.map(d => d.label).join(', ')} read off a listing picture`); }
     for (const rg of hg.rooms.filter(r => inRoom(r.room.id))) { const w = weakEdges(rg); if (w.length) unverified.push(`${rg.room.name} walls ${w.map(e => e.id).join(', ')} not measured`); }
     const issues = fit.issues.filter(i => i.subjects.some(s => pls.some(p => p.id === s)) || (a.room && i.subjects.includes(a.room)));
-    return { id, name: h.layouts.find(x => x.id === id)?.name ?? id, pieces, tightest, walkways, doorPassage, floorUsedPct, problems: issues.filter(i => i.severity === 'bad').length, warnings: issues.filter(i => i.severity === 'warn').length, issues: issues.map(i => ({ severity: i.severity as 'bad' | 'warn' | 'info', code: i.code, message: i.message })), unverified: [...new Set(unverified)] };
+    return { id, name: h.layouts.find(x => x.id === id)?.name ?? id, pieces, tightest, walkways: walkways.map(({ span: _s, ...w }) => w), doorPassage, floorUsedPct, problems: issues.filter(i => i.severity === 'bad').length, warnings: issues.filter(i => i.severity === 'warn').length, issues: issues.map(i => ({ severity: i.severity as 'bad' | 'warn' | 'info', code: i.code, message: i.message })), unverified: [...new Set(unverified)] };
   });
 }

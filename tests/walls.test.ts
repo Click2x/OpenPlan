@@ -45,3 +45,21 @@ describe('wall joints', () => {
       expect(pointInPoly(c, polyToWorld(hg, r.room.id, r.poly)), `${r.room.id}`).not.toBe('in');
   });
 });
+
+describe('tightest-clearance dimension line', () => {
+  it('gap spans run between the two pieces and are as long as the gap', async () => {
+    const { withLayout, computeFit, gapsIn, len, sub } = await import('../src/core');
+    const h = withLayout(demo(), 'dino_horstors'), fit = computeFit(h);
+    const gap = fit.issues.find(i => i.code === 'narrow-gap' && i.span)!;
+    expect(len(sub(gap.span![0], gap.span![1]))).toBeCloseTo(gap.margin!, 1);
+    const w = fit.walkways.find(x => x.room === 'junie' && x.span)!;
+    expect(len(sub(w.span![0], w.span![1]))).toBeCloseTo(w.width, 0);
+    const t = gapsIn(h, fit, 'junie').tightest!;
+    expect(t.inches).toBeCloseTo(14.3, 1); expect(t.span).toBeDefined();
+  });
+  it('the comparison sheet plan draws it', async () => {
+    const { buildComparisonHtml } = await import('../src/export/comparison');
+    const html = buildComparisonHtml(demo(), { room: 'junie' } as never);
+    expect((html.match(/class="measure"/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  });
+});

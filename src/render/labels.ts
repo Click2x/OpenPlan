@@ -5,7 +5,22 @@ import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { itemOf, itemBBox, itemTop, footprint, polyToWorld, type Home, type HomeG } from '../core';
 
 export const CHIP_CSS = `.op-chip{font:600 12px/1.25 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#26241f;background:rgba(255,255,255,.92);border-radius:7px;padding:3px 8px 4px;box-shadow:0 1px 4px rgba(0,0,0,.18);white-space:nowrap;text-align:center;border-left:4px solid #6fae9b}
-.op-chip small{display:block;font-weight:500;color:#6b6757;font-size:10.5px}.op-chip.warn{border-left-color:#e8b24a}.op-chip.bad{border-left-color:#d6564e}`;
+.op-chip small{display:block;font-weight:500;color:#6b6757;font-size:10.5px}.op-chip.warn{border-left-color:#e8b24a}.op-chip.bad{border-left-color:#d6564e}
+.op-gap{font:700 12px/1 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:#fff;border:1.5px solid currentColor;border-radius:9px;padding:3px 7px;white-space:nowrap}`;
+const GAP = { ok: '#2f7d64', warn: '#b45309', bad: '#b91c1c' } as const;
+/** A dimension line on the floor across a gap (world plan coords), ticks at both ends, its width in a pill. */
+export function addMeasure(group: THREE.Group, m: { a: { x: number; y: number }; b: { x: number; y: number }; label: string; tone?: 'ok' | 'warn' | 'bad' }, chip = true) {
+  const col = GAP[m.tone ?? 'warn'], dx = m.b.x - m.a.x, dy = m.b.y - m.a.y, d = Math.hypot(dx, dy);
+  if (d < 0.5) return;
+  const g = new THREE.Group(); g.userData = { kind: 'measure' };
+  const mat = new THREE.MeshBasicMaterial({ color: col, depthWrite: false });
+  const bar = (len: number, wid: number) => new THREE.Mesh(new THREE.BoxGeometry(len, 0.25, wid), mat);
+  const line = bar(d, 0.7); g.add(line);
+  for (const s of [-1, 1]) { const t = bar(0.7, 6); t.position.x = s * d / 2; g.add(t); }
+  g.position.set((m.a.x + m.b.x) / 2, 1, -(m.a.y + m.b.y) / 2); g.rotation.y = Math.atan2(dy, dx);
+  if (chip) { const el = document.createElement('div'); el.className = 'op-gap'; el.style.color = col; el.textContent = m.label; const o = new CSS2DObject(el); o.position.set(0, 4, 0); g.add(o); }
+  group.add(g);
+}
 const RING = { warn: '#e8b24a', bad: '#d6564e' } as const;
 const n1 = (x: number) => `${+x.toFixed(1)}`;
 

@@ -8,7 +8,7 @@ import { summarize } from '../core';
 import { EXPORTERS } from '../export';
 import { loadHome, undo } from './store';
 import { exportFiles } from './exportFiles';
-import { resolveView, withLayout, assetsForPlacements, itemDisplay, type Home } from '../core';
+import { resolveView, withLayout, assetsForPlacements, itemDisplay, gapsIn, gapTone, computeFit, type Home } from '../core';
 import { readFileSync as readF } from 'node:fs';
 
 /** Product photos the 3D view of these placements needs, as data: URIs (read from the home's assets/, never fetched). */
@@ -60,6 +60,7 @@ export const TOOLS: Tool[] = [
       fitColors: z.boolean().default(true).describe('mark pieces that do not fit cleanly: amber or red outline on the floor and on their chip (furniture keeps its own colours)'),
       photos: z.boolean().default(true).describe('draw imported product photos (cutouts standing in the room, or cards); these images are for your household only'),
       labels: z.boolean().optional().describe('name and W x D x H chips over the furniture in view; default on for room views, off for whole-home views'),
+      measure: z.boolean().optional().describe("draw the room's tightest clearance as a dimension line on the floor; default on for room views"),
     }),
     description: 'Render the home to PNG so you can look at your own work. Name a preset (doorway:<room> to stand in a door, corner:<room>, top:<room>, iso:<room>, elevation:<room>/<edge> for one wall, orbit, top, plan) or a saved view; add target (a placement) to aim at it and layout to show a saved arrangement. No coordinates needed. Batch with views:[...]. Over MCP the images are attached.',
     run: async (dir, a) => {
@@ -79,7 +80,10 @@ export const TOOLS: Tool[] = [
         const camera = resolveView(home, v);
         const shown = camera.visible.map(pid => { const pl = home.placements.find(q => q.id === pid), it = pl && home.items.find(i => i.id === pl.item); if (!it?.product || !a.photos) return ''; const dsp = itemDisplay(home, it, pl!.variant); return dsp.mode === 'proxy' && !dsp.reason ? '' : `${pid} as ${dsp.mode}${dsp.reason ? ` (${dsp.reason})` : ''}`; }).filter(Boolean);
         notes.push(`${name}: ${camera.note}; sees ${camera.visible.join(', ') || 'no furniture'}${shown.length ? `; photos: ${shown.join('; ')}` : ''}`);
-        jobs.push({ spec: { home, camera, width: a.width, height: a.height, fitColors: a.fitColors, labels: a.labels ?? !!camera.room, ...(a.photos && { assets: photoUris(dir, home) }) }, out });
+        const gap = camera.room && (a.measure ?? true) && !camera.preset?.startsWith('elevation') ? gapsIn(home, computeFit(home), camera.room).tightest : undefined;
+        if (gap) notes.push(`${name}: tightest ${gap.inches} in (${gap.what})`);
+        jobs.push({ spec: { home, camera, width: a.width, height: a.height, fitColors: a.fitColors, labels: a.labels ?? !!camera.room, ...(a.photos && { assets: photoUris(dir, home) }),
+          ...(gap?.span && { measure: [{ a: gap.span[0], b: gap.span[1], label: `${gap.inches} in`, tone: gapTone(gap.inches) }] }) }, out });
       }
       if (jobs.length) { const { renderSnapshots } = await import('./snapshot'); files.push(...await renderSnapshots(jobs, a.scale)); }
       return { ok: true, message: `${files.length} view(s) rendered`, files, images: files, data: notes };

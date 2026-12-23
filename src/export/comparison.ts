@@ -3,7 +3,7 @@
 // Pure: product images and renders arrive as data: URIs from the caller (node/tools.ts); without them the sheet
 // still works, with plans and verdicts only. No geometry is computed here beyond what core returns.
 import type { Home, Item, SrcT, LayoutSummary } from '../core';
-import { compareLayouts, withLayout, itemOf, itemBBox, itemTop, partsOf, val } from '../core';
+import { compareLayouts, withLayout, itemOf, itemBBox, itemTop, partsOf, val, gapTone } from '../core';
 import { planSvg, esc, imageSvg, type PlanImage } from './planSvg';
 
 export interface ComparisonOptions {
@@ -58,7 +58,8 @@ export function buildComparisonHtml(home: Home, o: ComparisonOptions = {}): stri
     const images: Record<string, PlanImage> = {};
     // only a product photo goes inside a footprint; a size diagram stays on the card
     for (const p of inRoom) { const it = itemOf(h, p), ph = it && it.product?.images.some(i => i.role !== 'dimensions') && heroOf(it)?.role !== 'dimensions' ? photoOf(it) : undefined; if (ph) images[p.id] = ph; }
-    const plan = planSvg(h, { roomIds: room ? [room] : undefined, furniture: true, colors: true, items: 'names', dims: true, pad: 14, highlight: inRoom.map(p => p.id), images }).svg;
+    const plan = planSvg(h, { roomIds: room ? [room] : undefined, furniture: true, colors: true, items: 'names', dims: true, pad: 14, highlight: inRoom.map(p => p.id), images,
+      measure: r.tightest?.span ? [{ a: r.tightest.span[0], b: r.tightest.span[1], label: I(r.tightest.inches), tone: gapTone(r.tightest.inches) }] : [] }).svg;
     const [cls, word] = verdict(r);
     const renders = (o.renders?.[r.id] ?? []).map(x => `<figure><img src="${esc(x.src)}" alt=""><figcaption>${esc(x.label)}</figcaption></figure>`).join('');
     const cards = inRoom.map(p => {
