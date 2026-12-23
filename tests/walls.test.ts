@@ -89,7 +89,7 @@ describe('re-cropping a product photo', () => {
   it('keeps the image in its place in the list', async () => {
     const { applyVerb } = await import('../src/core');
     let h = demo();
-    for (const [id, w] of [['img_a', 10], ['img_b', 20]] as const) h.assets.push({ id, file: `assets/${id}.png`, mime: 'image/png', w, h: w, bytes: 1, sha256: id, origin: 'user-upload' } as never);
+    for (const [id, w] of [['img_a', 10], ['img_b', 20]] as const) h.assets.push({ id, file: `assets/${id}.png`, mime: 'image/png', w, h: w, bytes: 1, sha256: id, origin: 'user-upload', addedAt: '2026-01-01' } as never);
     h = applyVerb(h, 'set_product_image', { item: 'horstors', asset: 'img_a', role: 'hero' }).home;
     h = applyVerb(h, 'set_product_image', { item: 'horstors', asset: 'img_b', role: 'side' }).home;
     h = applyVerb(h, 'set_product_image', { item: 'horstors', asset: 'img_a', role: 'hero', crop: { x: 0.1, y: 0.1, w: 0.5, h: 0.5 } }).home;
