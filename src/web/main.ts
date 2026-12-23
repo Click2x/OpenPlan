@@ -1,7 +1,7 @@
 import { state, setHome, act, undoLast, listeners, refresh, toast } from './state';
 import * as plan from './plan';
 import * as view3d from './view3d';
-import { EXPORTERS, runExport } from '../export';
+import { EXPORTERS, runExport, changedRooms } from '../export';
 import { parseHome, buildSample, applyVerb, itemOf, itemBBox, centroid, VERBS, val, agentPrompt, parseCommands, applyBatch, summarize, validateHome, parseLength, type Home } from '../core';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -349,7 +349,11 @@ function openAi() {
   <p><button id="ai-copy">Copy instructions</button></p>
   <textarea id="ai-in" rows="8" style="width:100%" placeholder="Paste the assistant's reply here"></textarea>
   <p id="ai-out" style="white-space:pre-wrap"></p>
-  <p><button id="ai-apply">Apply</button> <button id="ai-close">Close</button></p></div>`;
+  <p><button id="ai-apply">Apply</button> <button id="ai-close">Close</button></p>
+  <h4 style="margin:14px 0 4px">Saved layouts</h4>
+  <p class="muted" style="margin:0 0 6px">${state.home.layouts.length ? `${state.home.layouts.length} saved: compare them, or make one page with plans, renders and verdicts.` : 'Save an arrangement from the Layout menu first; then compare them here.'}</p>
+  <p><button id="ai-compare" ${state.home.layouts.length ? '' : 'disabled'}>Compare layouts</button> <button id="ai-sheet" ${state.home.layouts.length ? '' : 'disabled'}>Make sheet</button></p>
+  <div id="ai-cmp"></div></div>`;
   $('#ai-close').onclick = () => { h.hidden = true; };
   $('#ai-copy').onclick = async () => { const t = agentPrompt({ currentSummary: state.home.rooms.length ? JSON.stringify(summarize(state.home)).slice(0, 1500) : undefined }); try { await navigator.clipboard.writeText(t); toast('Instructions copied'); } catch { ($('#ai-in') as HTMLTextAreaElement).value = t; toast('Copy the text from the box'); } };
   $('#ai-apply').onclick = () => {
@@ -364,6 +368,31 @@ function openAi() {
   };
 }
 $('#ai').onclick = openAi;
+// "Compare layouts": the same numbers compare_layouts gives an agent, as a table, without leaving the app
+function compareTable(): string {
+  const room = changedRooms(state.home, state.home.layouts.map(l => l.id))[0], rn = state.home.rooms.find(x => x.id === room)?.name;
+  const r = applyVerb(state.home, 'compare_layouts', room ? { room } : {});
+  if (!r.ok) return `<p class="issue bad">${esc(r.message)}</p>`;
+  const rows = r.data as { id: string; name: string; tightest?: { inches: number; what: string }; problems: number; warnings: number; floorUsedPct: number; unverified: string[] }[];
+  return `${rn ? `<p class="muted" style="margin:6px 0 0">${esc(rn)}: the room that changes between layouts</p>` : ''}<table class="cmp"><tr><th>Layout</th><th>Verdict</th><th>Tightest</th><th>Floor used</th><th>Not verified</th></tr>${rows.map(x => `<tr${x.id === state.home.activeLayout ? ' class="on"' : ''}><td>${esc(x.name)}</td>
+    <td><span class="chip ${x.problems ? 'bad' : x.warnings ? 'warn' : 'ok'}">${x.problems ? `${x.problems} problem${x.problems > 1 ? 's' : ''}` : x.warnings ? `fits, ${x.warnings} warning${x.warnings > 1 ? 's' : ''}` : 'fits'}</span></td>
+    <td>${x.tightest ? `<b>${x.tightest.inches} in</b> <small class="muted">${esc(x.tightest.what)}</small>` : ''}</td><td>${x.floorUsedPct ?? '–'}${x.floorUsedPct === undefined ? '' : '%'}</td><td>${x.unverified.length}</td></tr>`).join('')}</table>`;
+}
+document.addEventListener('click', async e => {
+  const id = (e.target as HTMLElement).id;
+  if (id === 'ai-compare') { $('#ai-cmp').innerHTML = compareTable(); return; }
+  if (id !== 'ai-sheet') return;
+  const out = $('#ai-cmp'), btn = e.target as HTMLButtonElement; btn.disabled = true;
+  out.innerHTML = '<p class="muted">Making the sheet (renders take a few seconds per layout)…</p>';
+  try {
+    // the local server renders each layout and writes the PDF; without it (a static copy of the app) print the page here
+    const r = await fetch('/api/tool', { method: 'POST', headers: { 'content-type': 'application/json', 'x-hs-token': document.querySelector<HTMLMetaElement>('meta[name=hs-token]')?.content ?? '' },
+      body: JSON.stringify({ tool: 'export', args: { id: 'comparison-sheet', post: 'pdf' } }) }).then(x => x.json()).catch(() => null);
+    const pdf = r?.ok && (r.files as string[]).find(f => f.endsWith('.pdf'));
+    if (pdf) { const name = pdf.split(/[\\/]/).pop()!; out.innerHTML = `<p>Saved <b>${esc(name)}</b> in exports/. <a href="/api/export/${encodeURIComponent(name)}" target="_blank">Open it</a>${r.data?.note ? ` <small class="muted">(${esc(r.data.note)})</small>` : ''}</p>`; window.open(`/api/export/${encodeURIComponent(name)}`, '_blank'); }
+    else { await exportNow('comparison-sheet', 'pdf', {}); out.innerHTML = `<p class="muted">${r?.message ? esc(r.message) + '. ' : ''}Opened the sheet to print (no renders without the local server).</p>`; }
+  } finally { btn.disabled = false; }
+});
 
 // "Wall dimensions": one form with every wall of every room. Type what the tape says, watch each room close or not.
 function openWalls() {

@@ -29,6 +29,12 @@ function homeApi(): Plugin {
             const { file, mime } = assetFile(dir, decodeURIComponent(url.slice(7)));
             res.writeHead(200, { 'content-type': mime, 'cache-control': 'max-age=3600' }); res.end(readFileSync(file)); return;
           }
+          if (req.method === 'GET' && url.startsWith('/export/')) { // a sheet the export tool just wrote to exports/ (file name only, no folders)
+            const name = decodeURIComponent(url.slice(8)), mime = ({ pdf: 'application/pdf', png: 'image/png', html: 'text/html', svg: 'image/svg+xml' } as Record<string, string>)[name.split('.').pop()!.toLowerCase()];
+            if (!/^[\w.-]+$/.test(name) || name.startsWith('.') || !mime) return json(res, 400, { ok: false, message: 'bad file name' });
+            const { resolve: rs, join: jn } = await import('node:path');
+            res.writeHead(200, { 'content-type': mime, 'cache-control': 'no-store' }); res.end(readFileSync(jn(rs('exports'), name))); return;
+          }
           if (req.method === 'GET' && url === '/events') {
             res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
             res.write('retry: 1500\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return;
