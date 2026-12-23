@@ -1,6 +1,7 @@
 // Products: an item that is sold somewhere, with its listed dimensions, per-part heights and photos.
 // Rule: every number has a source. A part size that is not on the listing must say how it was worked out.
 import { z } from 'zod';
+import { SHAPE, shapeParts } from './shapes';
 import { Src, Crop, ProductDim, ProductImage, Asset, type Home, type Item, type Part, type SrcT, DEFAULT_CONF } from './schema';
 
 const PartIn = z.object({
@@ -17,7 +18,8 @@ export const ADD_PRODUCT = z.object({
   url: z.string().optional(), retailer: z.string().optional(), sku: z.string().optional(), title: z.string().optional(),
   price: z.object({ v: z.number().nonnegative(), currency: z.string(), asOf: z.string() }).optional(),
   dims: z.array(ProductDim).min(1).describe('every dimension as listed, each with src and ideally the quote as written'),
-  parts: z.array(PartIn).min(1).describe('boxes in item-local inches; x along the width, y along the depth'),
+  parts: z.array(PartIn).min(1).optional().describe('boxes in item-local inches; x along the width, y along the depth, back at high y. Or give shape and let a template make them'),
+  shape: SHAPE.optional().describe('instead of parts: expand the listed dims into boxes; sizes the template assumes are marked default (unverified)'),
   images: z.array(ProductImage).optional(),
   display: z.enum(['proxy', 'billboard', 'face']).optional(),
   color: z.string().optional(),
@@ -37,7 +39,9 @@ const WORST_FIRST: SrcT[] = ['default', 'photo', 'listing-image', 'listing', 'li
 export function addProduct(h: Home, a: z.infer<typeof ADD_PRODUCT>): { message: string; warnings: string[] } {
   for (const im of a.images ?? []) if (!h.assets.some(x => x.id === im.asset)) throw new Error(`image asset "${im.asset}" is not in the home; import it first (import_image)`);
   const warnings: string[] = [];
-  const parts: Part[] = a.parts.map(p => {
+  if (!a.parts && !a.shape) throw new Error('give parts (one box per part) or shape {kind} to make them from dims');
+  const partsIn: z.infer<typeof PartIn>[] = a.parts ?? shapeParts(a.shape!.kind, a.dims);
+  const parts: Part[] = partsIn.map(p => {
     const listed = (n: number) => a.dims.find(d => close(d.v, n));
     const missing = ([['width', p.w], ['depth', p.d], ['height', p.h], ...(p.z0 ? [['bottom', p.z0] as const] : [])] as const).filter(([, n]) => !listed(n));
     let source: Part['source'];

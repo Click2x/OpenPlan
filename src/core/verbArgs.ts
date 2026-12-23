@@ -2,7 +2,7 @@
 // Verbs without an entry still take free-form args (older verbs); every new verb must add one here.
 import { z } from 'zod';
 import { ADD_PRODUCT, SET_PRODUCT_IMAGE, REGISTER_ASSET } from './product';
-import { SAVE_LAYOUT, USE_LAYOUT, REMOVE_LAYOUT, COMPARE_LAYOUTS, ADD_VIEW } from './layouts';
+import { SAVE_LAYOUT, USE_LAYOUT, REMOVE_LAYOUT, COMPARE_LAYOUTS, TRY_ITEMS, ADD_VIEW } from './layouts';
 
 const Src = z.string().describe('where the number came from: measured, sketch-label, photo, listing, derived, …');
 // Callers may send lengths as text (5'2"); applyVerb converts them to inches before checking, so the check wants
@@ -30,7 +30,7 @@ const build = (input: boolean): Record<string, z.ZodObject<z.ZodRawShape>> => { 
   fit_report: z.looseObject({ room: z.string().optional(), standard: z.enum(['standard', 'accessible']).optional() }),
   suggest_placement: z.looseObject({ item: z.string(), room: z.string(), n: z.number().int().optional(), standard: z.enum(['standard', 'accessible']).optional(), ignore: z.string().optional().describe('placement id to leave out (the piece being moved)') }),
   add_product: ADD_PRODUCT, set_product_image: SET_PRODUCT_IMAGE, register_asset: REGISTER_ASSET,
-  save_layout: SAVE_LAYOUT, use_layout: USE_LAYOUT, remove_layout: REMOVE_LAYOUT, compare_layouts: COMPARE_LAYOUTS, add_view: ADD_VIEW,
+  save_layout: SAVE_LAYOUT, use_layout: USE_LAYOUT, remove_layout: REMOVE_LAYOUT, compare_layouts: COMPARE_LAYOUTS, try_items: TRY_ITEMS, add_view: ADD_VIEW,
   remove_view: z.object({ id: z.string() }),
   resolve_view: z.object({ view: z.string().optional().describe('a saved view id'), preset: z.string().optional(), room: z.string().optional(), target: z.string().optional().describe('placement id to look at'), layout: z.string().optional(), eye: z.number().optional(), fov: z.number().optional(), x: z.number().optional(), y: z.number().optional(), yaw: z.number().optional(), pitch: z.number().optional() }),
 }; };

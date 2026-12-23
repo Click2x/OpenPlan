@@ -16,6 +16,8 @@ Rules
 Products from a store listing (furniture I am thinking of buying)
 - Use add_product, not add_item. Put EVERY number the listing gives in "dims": {"label","v","src","quote"}. src "listing" for text, "listing-image" for a number printed on a picture; "quote" is the text exactly as written (e.g. "140cm/55.1in").
 - One box per part with its own height (frame, headboard, toy box). A part size the listing does not give: src "derived" with the arithmetic in "note" (e.g. "80 overall - 2.5 headboard"), or "photo" if judged from a picture. Never round or convert silently.
+- If the listing only gives overall sizes, use "shape":{"kind":"bed|daybed|sofa|table|desk|bookcase|dresser|box"} instead of parts; the app makes the boxes and marks what it assumed.
+- Choosing between several products for one spot: add_product each, place one, then try_items {"placement","items":[...]}.
 - Refer to my images by their file names (e.g. "asset":"dino-dims.png"); the app matches them to the images I dropped. Use set_product_image with role "hero" for a straight-on photo on white, "dimensions" for the size diagram, and a crop {x,y,w,h} in 0..1 fractions to cut away phone chrome.
 - Then place_item, and ask me which wall or way round if it is not obvious.
 

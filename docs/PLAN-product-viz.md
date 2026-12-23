@@ -247,8 +247,14 @@ Each phase is shippable on its own; `npm test` and `npm run typecheck` pass at t
 - `playbook/PRODUCT.md` (the sequence in section 7, rules for tagging dimensions, when to ask) and a CLAUDE.md pointer.
 - **Accept:** `fetch_product` against a local fixture page returns the JSON-LD dimensions as text and three assets with no network; against a blocked host it returns the "send screenshots" message; a pasted chat reply containing `add_product` with filename references applies cleanly; a fresh Claude Code session given only the screenshots and "would this fit in Junie's room" produces the sheet with no hand edits to `home.json`.
 
+### Phase 7: what the earlier phases left open — DONE
+- Tightest clearance drawn as a dimension line on the sheet's plans and on the floor of room renders; product cards in the plan margin (`export plan-svg` with `cards`); crop handle on product photos in the web app; "Compare layouts" and "Make sheet" in the Add-with-AI dialog.
+- Shape templates: `add_product {shape:{kind}}` makes the boxes from the listed sizes and marks every assumed one `default`.
+- `try_items {placement, items}`: several candidate products in one spot, each saved as a layout and compared.
+- Still open: a frame-rate check on a real integrated GPU, and Bryant's review of the before/after look.
+
 ### Later, not scheduled
-Shape templates (`bed`, `daybed`, `sofa`, `table`, `bookcase`) that expand listing dimensions into parts with unknowns marked `default`; retailer-provided GLB models as an alternative proxy; textures in the GLB / USDZ exports for AR Quick Look; ML background removal plugin; multiple candidate products per slot ("which of these three beds").
+Retailer-provided GLB models as an alternative proxy; textures in the GLB / USDZ exports for AR Quick Look; ML background removal plugin.
 
 ## 12. What stays portable for the future app
 

@@ -11,7 +11,7 @@ import { solveAssembly, applyCandidate, AssemblyResult } from './assemble';
 import { normalizeLengths, parseLength } from './units';
 import { checkVerbArgs } from './verbArgs';
 import { addProduct, setProductImage, registerAsset } from './product';
-import { saveLayout, useLayout, removeLayout, compareLayouts, withLayout } from './layouts';
+import { saveLayout, useLayout, removeLayout, compareLayouts, tryItems, withLayout } from './layouts';
 import { resolveView } from './views';
 import { wallPlacement } from './placeWall';
 import { v, rotV, dirDeg, sub, round, frameMap, ID, centroid } from './geom';
@@ -109,7 +109,7 @@ function setPath(h: any, path: string, value: unknown) {
 
 export const VERBS = [
   'add_room', 'set_edge', 'flip_room', 'place_room', 'move_room', 'rotate_room', 'remove_room', 'add_opening', 'update_opening', 'remove_opening', 'add_obstacle', 'update_obstacle', 'remove_obstacle', 'add_link', 'set_entry',
-  'add_item', 'add_items', 'add_preset', 'add_product', 'set_product_image', 'register_asset', 'save_layout', 'use_layout', 'remove_layout', 'compare_layouts', 'add_view', 'remove_view', 'resolve_view', 'place_item', 'move_placement', 'remove_placement', 'solve_assembly', 'confirm_assembly',
+  'add_item', 'add_items', 'add_preset', 'add_product', 'set_product_image', 'register_asset', 'save_layout', 'use_layout', 'remove_layout', 'compare_layouts', 'try_items', 'add_view', 'remove_view', 'resolve_view', 'place_item', 'move_placement', 'remove_placement', 'solve_assembly', 'confirm_assembly',
   'add_annotation', 'resolve_annotation', 'list_annotations', 'patch', 'validate', 'fit_report', 'questions', 'suggest_placement', 'calibrate_scale',
 ] as const;
 export type VerbName = typeof VERBS[number];
@@ -166,6 +166,7 @@ export function applyVerb(input: Home, verb: string, a: A = {}): VerbResult {
       case 'use_layout': message = useLayout(h, a as any); break;
       case 'remove_layout': message = removeLayout(h, a as any); break;
       case 'compare_layouts': { const r = compareLayouts(h, a as any); data = r; message = r.map(l => `${l.id}: ${l.problems} problem(s), ${l.warnings} warning(s)${l.tightest ? `, tightest ${l.tightest.inches} in` : ''}`).join('; '); break; }
+      case 'try_items': { const r = tryItems(h, a as any), rows = compareLayouts(h, { layouts: r.layouts, room: r.room }); data = { ...r, comparison: rows }; message = rows.map(l => `${l.id}: ${l.problems} problem(s), ${l.warnings} warning(s)${l.tightest ? `, tightest ${l.tightest.inches} in` : ''}`).join('; '); break; }
       case 'add_view': { h.views = h.views.filter(x => x.id !== a.id).concat(a as any); resolveView(withLayout(h, a.layout), a as any); message = `saved view ${a.id}`; break; }
       case 'remove_view': h.views = h.views.filter(x => x.id !== a.id); break;
       case 'resolve_view': { const sv = a.view ? h.views.find(x => x.id === a.view) : undefined; if (a.view && !sv) throw new Error(`no view ${a.view}`); const args = { ...sv, ...a }; const r = resolveView(withLayout(h, args.layout), args as any); data = r; message = r.note; break; }

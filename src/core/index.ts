@@ -20,3 +20,4 @@ export * from './views';
 export * from './layouts';
 export * from './display';
 export * from './placeWall';
+export * from './shapes';

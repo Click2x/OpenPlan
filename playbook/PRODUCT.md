@@ -15,6 +15,7 @@ For an AI agent driving OpenPlan over MCP (or the `hs` CLI). The user names a pr
 - `parts`: one box per part with its own height. A part size the listing does not give:
   - `derived`, with the arithmetic in `note` ("80 overall - 2.5 headboard"), or
   - `photo`, judged from a picture. Say so to the user and offer to replace it with a measurement.
+- Only overall sizes on the listing? Give `shape: {kind}` (`bed`, `daybed`, `sofa`, `table`, `desk`, `bookcase`, `dresser`, `box`) instead of `parts`. The boxes come from `dims` (label a side, seat, arm or headboard height and it is used); anything assumed is marked `default` and comes back to confirm. When a picture shows the real part sizes, write `parts` yourself: it is more accurate.
 - Never convert or round silently. If cm and inches disagree, use the inches and mention it.
 - One number per entry: "27.2" x 13.8" x 7.1"" (a drawer) becomes three entries (drawer width / depth / height), each with the same quote. A callout you cannot interpret (a lone "1.4"" by a drawer edge) goes in with a label saying what you think it is and "?" in the label, or is left out and asked about.
 - No retailer or title on the screenshot: leave them out and ask, rather than guessing.
@@ -35,7 +36,8 @@ Only a size diagram, no clean photo? Attach it with role `dimensions`, skip the 
    - **Amber (warning):** covers a window (part taller than the sill), blocks a door swing, a walkway under 24 in, won't fit through a door.
    - **Info:** gaps and pieces standing off a wall. They are notes, not verdicts.
 4. `save_layout` each option under a plain name ("Daybed + organizer under window"). Adding a piece to an existing option the user named: update that layout (same id). A genuinely different arrangement: a new id.
-5. When done, `use_layout` back to the arrangement that was active when you started (`show` tells you), so the user's live view is where they left it.
+5. "Which of these three?" `add_product` each, place one, then `try_items {placement, items:[...]}`. Each candidate goes in the same spot (back edge kept where it was), is saved as layout `<placement>-<item>`, and the comparison comes back in the reply. Pass those layout ids to `comparison-sheet`. The arrangement being edited is not changed.
+6. When done, `use_layout` back to the arrangement that was active when you started (`show` tells you), so the user's live view is where they left it.
 
 ## 4. Show it
 

@@ -197,6 +197,7 @@
           "description": "every dimension as listed, each with src and ideally the quote as written"
         },
         "parts": {
+          "description": "boxes in item-local inches; x along the width, y along the depth, back at high y. Or give shape and let a template make them",
           "minItems": 1,
           "type": "array",
           "items": {
@@ -265,8 +266,30 @@
               "d",
               "h"
             ]
+          }
+        },
+        "shape": {
+          "description": "instead of parts: expand the listed dims into boxes; sizes the template assumes are marked default (unverified)",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "bed",
+                "daybed",
+                "sofa",
+                "table",
+                "desk",
+                "bookcase",
+                "dresser",
+                "box"
+              ],
+              "description": "bed: headboard at the head end; daybed: back along the long side with arms; sofa: back, arms, seat; table/desk/bookcase/dresser/box: one box"
+            }
           },
-          "description": "boxes in item-local inches; x along the width, y along the depth"
+          "required": [
+            "kind"
+          ]
         },
         "images": {
           "type": "array",
@@ -343,8 +366,7 @@
       "required": [
         "id",
         "name",
-        "dims",
-        "parts"
+        "dims"
       ]
     },
     "set_product_image": {
@@ -576,6 +598,29 @@
         }
       }
     },
+    "try_items": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "placement": {
+          "type": "string",
+          "description": "the placed piece whose spot the candidates compete for"
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "item ids to try there (add_product each first); include the current item to compare against it"
+        }
+      },
+      "required": [
+        "placement",
+        "items"
+      ]
+    },
     "add_view": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -679,8 +724,65 @@
       }
     },
     "place_item": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
-      "additionalProperties": true
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "wall": {
+          "description": "put the back against this wall: an edge id (e5) or N, E, S, W. Computes x, y and rot for you",
+          "type": "string"
+        },
+        "at": {
+          "description": "with wall: \"free\" (default) centres it in the widest clear stretch; \"center\" on the whole wall; a number = inches from the edge start to the item",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "free",
+                "center"
+              ]
+            }
+          ]
+        },
+        "gap": {
+          "description": "with wall: inches between the wall and the back (e.g. for a heater or baseboard)",
+          "type": "number",
+          "minimum": 0
+        },
+        "x": {
+          "description": "room-local inches; only without wall",
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "rot": {
+          "description": "degrees; 0 means the back (item depth side) faces room +y",
+          "type": "number"
+        },
+        "flip": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "item",
+        "room"
+      ],
+      "additionalProperties": {}
     },
     "move_placement": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -717,8 +819,16 @@
       "additionalProperties": {}
     },
     "remove_placement": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
-      "additionalProperties": true
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
     },
     "solve_assembly": {
       "type": "object",
@@ -749,16 +859,58 @@
       "additionalProperties": true
     },
     "fit_report": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
-      "additionalProperties": true
+      "properties": {
+        "room": {
+          "type": "string"
+        },
+        "standard": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "accessible"
+          ]
+        }
+      },
+      "additionalProperties": {}
     },
     "questions": {
       "type": "object",
       "additionalProperties": true
     },
     "suggest_placement": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
-      "additionalProperties": true
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "standard": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "accessible"
+          ]
+        },
+        "ignore": {
+          "description": "placement id to leave out (the piece being moved)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item",
+        "room"
+      ],
+      "additionalProperties": {}
     },
     "calibrate_scale": {
       "type": "object",
@@ -935,6 +1087,10 @@
           "labels": {
             "description": "name and W x D x H chips over the furniture in view; default on for room views, off for whole-home views",
             "type": "boolean"
+          },
+          "measure": {
+            "description": "draw the room's tightest clearance as a dimension line on the floor; default on for room views",
+            "type": "boolean"
           }
         }
       }
@@ -998,6 +1154,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "cards": {
+            "description": "plan-svg with furniture: a card per product (name, size) in the margin with a leader line to the piece; room narrows the plan to one room",
+            "type": "boolean"
+          },
+          "photos": {
+            "description": "plan-svg cards: include the product photos (household use only, do not publish)",
+            "type": "boolean"
           }
         },
         "required": [

@@ -2,15 +2,19 @@
 // home.placements is always the arrangement being edited; activeLayout says which saved layout it belongs to.
 import { z } from 'zod';
 import type { Home } from './schema';
-import { buildHome, footprint, itemOf, partsOf, weakEdges } from './build';
+import { buildHome, footprint, itemBBox, itemOf, partsOf, weakEdges } from './build';
 import { computeFit, type FitStandard } from './fit';
-import { polyArea, type V } from './geom';
+import { polyArea, rotV, v, type V } from './geom';
 import { View } from './schema';
 
 export const SAVE_LAYOUT = z.object({ id: z.string(), name: z.string().optional(), note: z.string().optional() });
 export const USE_LAYOUT = z.object({ id: z.string() });
 export const REMOVE_LAYOUT = z.object({ id: z.string() });
 export const COMPARE_LAYOUTS = z.object({ layouts: z.array(z.string()).optional().describe('default: all saved layouts'), room: z.string().optional(), standard: z.enum(['standard', 'accessible']).optional() });
+export const TRY_ITEMS = z.object({
+  placement: z.string().describe('the placed piece whose spot the candidates compete for'),
+  items: z.array(z.string()).min(1).max(8).describe('item ids to try there (add_product each first); include the current item to compare against it'),
+});
 export const ADD_VIEW = View;
 
 /** The home with a saved layout's furniture in place (the active one if id is omitted). */
@@ -40,6 +44,34 @@ export function useLayout(h: Home, a: z.infer<typeof USE_LAYOUT>): string {
   }
   h.placements = structuredClone(l.placements); h.activeLayout = a.id;
   return `using layout ${a.id}: ${l.name}${kept}`;
+}
+
+/** "Which of these three beds?" Each candidate goes in the same spot (back edge centred where the current piece's is,
+ *  same turn), slid along its back only as far as needed to stay clear, and is saved as its own layout. The arrangement being edited is not
+ *  touched, so compare_layouts and the comparison sheet can take it from there. */
+export function tryItems(h: Home, a: z.infer<typeof TRY_ITEMS>): { layouts: string[]; room: string; notes: string[] } {
+  const pl = h.placements.find(p => p.id === a.placement); if (!pl) throw new Error(`no placement ${a.placement}. Placements: ${h.placements.map(p => p.id).join(', ') || '(none)'}`);
+  const cur = itemOf(h, pl); if (!cur) throw new Error(`placement ${pl.id} has no item`);
+  const layouts: string[] = [], notes: string[] = [], bb = itemBBox(cur, pl.variant), back = rotV(v(bb.w / 2, bb.d), pl.rot);
+  for (const id of [...new Set(a.items)]) {
+    const it = h.items.find(i => i.id === id); if (!it) throw new Error(`no item ${id}. Items: ${h.items.map(i => i.id).join(', ')}`);
+    const lid = `${pl.id}-${id}`;
+    if (h.activeLayout === lid) throw new Error(`layout ${lid} is the one being edited; use_layout another one first`);
+    const same = id === pl.item, nb = same ? bb : itemBBox(it), nBack = rotV(v(nb.w / 2, nb.d), pl.rot), along = rotV(v(1, 0), pl.rot);
+    const at = (s: number) => ({ ...pl, item: id, ...(!same && { variant: undefined, flip: undefined }),
+      x: Math.round((pl.x + back.x - nBack.x + along.x * s) * 100) / 100, y: Math.round((pl.y + back.y - nBack.y + along.y * s) * 100) / 100 });
+    const put = (s: number) => h.placements.map(p => (p.id === pl.id ? at(s) : p));
+    const clear = (s: number) => computeFit({ ...h, placements: put(s) }, undefined, { quick: true }).placements[pl.id].status !== 'bad';
+    let slide = 0;
+    if (!same && !clear(0)) {
+      const max = Math.ceil(Math.abs(nb.w - bb.w) / 2 + 1);
+      for (let s = 0.5; s <= max; s += 0.5) { const ok = [s, -s].find(clear); if (ok !== undefined) { slide = ok; break; } }
+    }
+    const l = { id: lid, name: it.name, note: `${it.name} in the spot of ${cur.name}${slide ? `, slid ${Math.abs(slide)} in along the wall to clear` : ''}`, placements: JSON.parse(JSON.stringify(put(slide))) as Home['placements'] };
+    h.layouts = h.layouts.some(x => x.id === lid) ? h.layouts.map(x => (x.id === lid ? l : x)) : [...h.layouts, l];
+    layouts.push(lid); if (slide) notes.push(l.note);
+  }
+  return { layouts, room: pl.room, notes };
 }
 
 export function removeLayout(h: Home, a: z.infer<typeof REMOVE_LAYOUT>): string {
